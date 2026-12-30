@@ -1,7 +1,7 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
 
-interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   dot?: boolean;
@@ -59,7 +59,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
 
 Badge.displayName = 'Badge';
 
-interface StatusBadgeProps {
+export interface StatusBadgeProps {
   status: 'active' | 'inactive' | 'pending' | 'success' | 'error' | 'warning';
   size?: 'sm' | 'md' | 'lg';
   className?: string;

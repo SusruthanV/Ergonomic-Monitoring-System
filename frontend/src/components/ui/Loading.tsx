@@ -1,7 +1,7 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
 
-interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
+export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   variant?: 'text' | 'circular' | 'rectangular' | 'card';
   width?: string | number;
   height?: string | number;

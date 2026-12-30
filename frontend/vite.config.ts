@@ -39,7 +39,6 @@ export default defineConfig({
           ui: ['framer-motion', 'lucide-react', 'clsx'],
           charts: ['recharts'],
           state: ['zustand'],
-          utils: ['axios', 'date-fns'],
         },
         chunkFileNames: 'assets/js/[name]-[hash].js',
         entryFileNames: 'assets/js/[name]-[hash].js',

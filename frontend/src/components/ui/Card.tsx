@@ -1,7 +1,7 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'premium' | 'elevated' | 'strong';
   padding?: 'none' | 'sm' | 'md' | 'lg';
   hover?: boolean;

@@ -2,7 +2,7 @@ import { HTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
 import { Button } from './Button';
 
-interface EmptyStateProps extends HTMLAttributes<HTMLDivElement> {
+export interface EmptyStateProps extends HTMLAttributes<HTMLDivElement> {
   icon?: React.ReactNode;
   title: string;
   description?: string;
@@ -60,7 +60,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
 
 EmptyState.displayName = 'EmptyState';
 
-interface ErrorStateProps extends HTMLAttributes<HTMLDivElement> {
+export interface ErrorStateProps extends HTMLAttributes<HTMLDivElement> {
   title?: string;
   message?: string;
   onRetry?: () => void;

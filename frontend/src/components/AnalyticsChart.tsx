@@ -13,9 +13,11 @@ import type { TrendData } from '../types';
 import { formatISTDateOnly } from '../utils/dates';
 import clsx from 'clsx';
 
+type TrendValueKey = Exclude<keyof TrendData, 'date'>;
+
 interface AnalyticsChartProps {
   data: TrendData[];
-  dataKey: string;
+  dataKey: TrendValueKey;
   color: string;
   title: string;
   unit?: string;
