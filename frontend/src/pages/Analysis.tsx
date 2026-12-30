@@ -169,6 +169,12 @@ export default function Analysis() {
   const isPausedRef = useRef(false);
   const lastScoreUpdateRef = useRef(0);
   const pendingResultRef = useRef<any>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 300);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (lastResult && isSessionActive) {
@@ -336,7 +342,7 @@ export default function Analysis() {
   return (
     <div className={clsx('min-h-full', isFullscreen && 'fixed inset-0 z-50 bg-dark-900 overflow-hidden flex flex-col')}>
       <div className={clsx('flex items-center justify-between', isFullscreen ? 'px-4 py-2' : 'mb-6')}>
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
+        <div>
           <h1 className={clsx('font-bold text-dark-50 flex items-center gap-3', isFullscreen ? 'text-lg' : 'text-2xl')}>
             <Activity className={clsx('text-primary-400', isFullscreen ? 'w-5 h-5' : 'w-6 h-6')} />
             Real-time Analysis
@@ -346,7 +352,7 @@ export default function Analysis() {
               Live posture and ergonomic monitoring
             </p>
           )}
-        </motion.div>
+        </div>
 
         <div className="flex items-center gap-3">
           {!isConnected && (
@@ -356,16 +362,14 @@ export default function Analysis() {
             </div>
           )}
           {isSessionActive && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
+            <div
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary-500/[0.08] border border-primary-500/20"
             >
               <Timer className="w-4 h-4 text-primary-400" />
               <span className="text-sm font-mono font-bold text-primary-300">
                 {formatTime(sessionElapsed)}
               </span>
-            </motion.div>
+            </div>
           )}
           <div className="relative group">
             <button
@@ -400,6 +404,7 @@ export default function Analysis() {
         </div>
       </div>
 
+      {ready && (
       <div className={clsx(
         'grid gap-4 flex-1 min-h-0',
         isFullscreen ? 'grid-cols-2' : 'grid-cols-1 lg:grid-cols-3'
@@ -470,6 +475,7 @@ export default function Analysis() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

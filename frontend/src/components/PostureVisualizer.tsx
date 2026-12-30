@@ -6,15 +6,33 @@ interface PostureVisualizerProps {
 }
 
 function angleColor(value: number): string {
-  if (value < 15) return 'stroke-secondary-400';
-  if (value < 30) return 'stroke-accent-400';
+  if (value < 15) return 'stroke-emerald-400';
+  if (value < 30) return 'stroke-amber-400';
   return 'stroke-red-400';
 }
 
+function angleColorHex(value: number): string {
+  if (value < 15) return '#34d399';
+  if (value < 30) return '#fbbf24';
+  return '#f87171';
+}
+
 function angleGlow(value: number): string {
-  if (value < 15) return 'drop-shadow-[0_0_4px_rgba(52,211,153,0.5)]';
-  if (value < 30) return 'drop-shadow-[0_0_4px_rgba(251,191,36,0.5)]';
-  return 'drop-shadow-[0_0_4px_rgba(248,113,113,0.5)]';
+  if (value < 15) return 'drop-shadow-[0_0_6px_rgba(52,211,153,0.6)]';
+  if (value < 30) return 'drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]';
+  return 'drop-shadow-[0_0_6px_rgba(248,113,113,0.6)]';
+}
+
+function angleBg(value: number): string {
+  if (value < 15) return 'bg-emerald-500/10 border-emerald-500/20';
+  if (value < 30) return 'bg-amber-500/10 border-amber-500/20';
+  return 'bg-red-500/10 border-red-500/20';
+}
+
+function angleText(value: number): string {
+  if (value < 15) return 'text-emerald-400';
+  if (value < 30) return 'text-amber-400';
+  return 'text-red-400';
 }
 
 export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
@@ -35,16 +53,25 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
   const hipY = 220;
 
   return (
-    <div className="glass-card flex flex-col items-center">
+    <div className="glass-card-premium flex flex-col items-center">
       <h3 className="text-sm font-semibold text-dark-50 mb-4">Posture Visualization</h3>
       <svg viewBox="0 0 300 260" className="w-full max-w-[200px] h-auto">
+        {/* Background grid */}
+        <defs>
+          <pattern id="posture-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.02)" strokeWidth="0.5" />
+          </pattern>
+        </defs>
+        <rect width="300" height="260" fill="url(#posture-grid)" />
+
+        {/* Spine */}
         <g className={clsx(angleGlow(angles.spine))}>
           <motion.line
             x1={150}
             y1={80}
             x2={spineX}
             y2={spineY}
-            stroke="rgba(15,23,42,0.15)"
+            stroke="rgba(255,255,255,0.05)"
             strokeWidth="2"
           />
           <motion.line
@@ -59,6 +86,7 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
           />
         </g>
 
+        {/* Shoulders */}
         <g className={clsx(angleGlow(angles.shoulder))}>
           <motion.line
             x1={shoulderLX}
@@ -72,6 +100,7 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
           />
         </g>
 
+        {/* Neck */}
         <g className={clsx(angleGlow(angles.neck))}>
           <motion.line
             x1={neckX}
@@ -85,31 +114,42 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
           />
         </g>
 
+        {/* Head */}
         <motion.circle
           cx={150}
           cy={40}
-          r="18"
-          className="fill-dark-800 stroke-dark-500/40"
-          strokeWidth="2"
+          r="20"
+          fill="url(#head-gradient)"
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth="1.5"
         />
+        <defs>
+          <radialGradient id="head-gradient">
+            <stop offset="0%" stopColor="rgba(99,102,241,0.15)" />
+            <stop offset="100%" stopColor="rgba(99,102,241,0.05)" />
+          </radialGradient>
+        </defs>
         <motion.circle
           cx={150}
           cy={40}
           r="8"
-          className="fill-primary-400/30"
-          animate={{ scale: [1, 1.05, 1] }}
-          transition={{ duration: 2, repeat: Infinity }}
+          className="fill-primary-400/20"
+          animate={{ scale: [1, 1.08, 1] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
         />
 
-        <motion.circle cx={shoulderLX} cy={shoulderY} r="5" className="fill-dark-700 stroke-dark-500/40" strokeWidth="1" />
-        <motion.circle cx={shoulderRX} cy={shoulderY} r="5" className="fill-dark-700 stroke-dark-500/40" strokeWidth="1" />
-        <motion.circle cx={hipX} cy={hipY} r="5" className="fill-dark-700 stroke-dark-500/40" strokeWidth="1" />
+        {/* Joints */}
+        <motion.circle cx={shoulderLX} cy={shoulderY} r="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+        <motion.circle cx={shoulderRX} cy={shoulderY} r="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+        <motion.circle cx={hipX} cy={hipY} r="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
 
+        {/* Angle labels */}
         {angles.neck > 5 && (
           <motion.text
-            x={180}
+            x={185}
             y={70}
-            className={clsx('text-[8px] font-medium', angleColor(angles.neck).replace('stroke', 'fill'))}
+            className="text-[9px] font-bold"
+            fill={angleColorHex(angles.neck)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
@@ -118,9 +158,10 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
         )}
         {angles.shoulder > 5 && (
           <motion.text
-            x={210}
+            x={215}
             y={125}
-            className={clsx('text-[8px] font-medium', angleColor(angles.shoulder).replace('stroke', 'fill'))}
+            className="text-[9px] font-bold"
+            fill={angleColorHex(angles.shoulder)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
@@ -129,9 +170,10 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
         )}
         {angles.spine > 5 && (
           <motion.text
-            x={165}
+            x={170}
             y={195}
-            className={clsx('text-[8px] font-medium', angleColor(angles.spine).replace('stroke', 'fill'))}
+            className="text-[9px] font-bold"
+            fill={angleColorHex(angles.spine)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
@@ -140,20 +182,27 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
         )}
       </svg>
 
-      <div className="flex gap-4 mt-3 text-[10px] text-dark-400">
+      {/* Angle badges */}
+      <div className="flex gap-2 mt-4">
         {[
           { label: 'Neck', value: angles.neck },
           { label: 'Shoulder', value: angles.shoulder },
           { label: 'Spine', value: angles.spine },
         ].map((a) => (
-          <div key={a.label} className="flex items-center gap-1">
+          <div
+            key={a.label}
+            className={clsx(
+              'px-2.5 py-1.5 rounded-lg border text-[10px] font-semibold flex items-center gap-1.5',
+              angleBg(a.value)
+            )}
+          >
             <div
               className={clsx(
-                'w-2 h-2 rounded-full',
-                a.value < 15 ? 'bg-secondary-500' : a.value < 30 ? 'bg-accent-500' : 'bg-red-500'
+                'w-1.5 h-1.5 rounded-full',
+                a.value < 15 ? 'bg-emerald-400' : a.value < 30 ? 'bg-amber-400' : 'bg-red-400'
               )}
             />
-            <span>{a.label}: {a.value.toFixed(1)}°</span>
+            <span className={angleText(a.value)}>{a.label}: {a.value.toFixed(1)}°</span>
           </div>
         ))}
       </div>

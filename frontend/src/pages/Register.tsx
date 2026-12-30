@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Phone, Eye, EyeOff, UserPlus, Brain, ArrowRight, Shield, Activity, Eye as EyeIcon } from 'lucide-react';
+import { Mail, Lock, User, Phone, Eye, EyeOff, UserPlus, Brain, ArrowRight, Shield, Activity, Eye as EyeIcon, Copy, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
 import { useStore } from '../store/useStore';
@@ -13,7 +13,7 @@ function AuthVisualPanel() {
         <div className="absolute top-[10%] left-[15%] w-[300px] h-[300px] rounded-full bg-violet-500/[0.06] blur-[80px] animate-aurora" />
         <div className="absolute bottom-[15%] right-[10%] w-[250px] h-[250px] rounded-full bg-primary-500/[0.05] blur-[80px] animate-aurora" style={{ animationDelay: '-4s' }} />
         <div className="absolute top-[50%] left-[60%] w-[200px] h-[200px] rounded-full bg-secondary-500/[0.04] blur-[60px] animate-aurora" style={{ animationDelay: '-8s' }} />
-        <div className="bg-grid absolute inset-0 opacity-[0.08]" />
+        <div className="bg-grid absolute inset-0 opacity-[0.03]" />
       </div>
 
       <div className="relative z-10 px-12 max-w-lg">
@@ -73,6 +73,8 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fallbackOtp, setFallbackOtp] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (token) navigate('/');
@@ -89,14 +91,28 @@ export default function Register() {
       return;
     }
     setLoading(true);
+    setFallbackOtp(null);
     try {
       const res = await api.register(email, name, password, phone || undefined);
-      navigate(`/verify-email?email=${encodeURIComponent(email)}`);
-      toast.success(res.message || 'Registration successful! Check your email for OTP.');
+      if (res.otp) {
+        setFallbackOtp(res.otp);
+        toast('Email delivery failed - OTP shown below', { icon: '📋', duration: 10000 });
+      } else {
+        toast.success(res.message || 'Registration successful! Check your email for OTP.');
+      }
+      navigate(`/verify-email?email=${encodeURIComponent(email)}${res.otp ? `&otp=${res.otp}` : ''}`);
     } catch (err: any) {
       toast.error(err.message || 'Registration failed');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const copyOtp = () => {
+    if (fallbackOtp) {
+      navigator.clipboard.writeText(fallbackOtp);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -108,7 +124,7 @@ export default function Register() {
         <div className="absolute inset-0 pointer-events-none lg:hidden">
           <div className="absolute top-[5%] right-[10%] w-[300px] h-[300px] rounded-full bg-violet-500/[0.04] blur-[80px] animate-aurora" />
           <div className="absolute bottom-[10%] left-[5%] w-[250px] h-[250px] rounded-full bg-primary-500/[0.03] blur-[80px] animate-aurora" style={{ animationDelay: '-4s' }} />
-          <div className="bg-grid absolute inset-0 opacity-[0.08]" />
+          <div className="bg-grid absolute inset-0 opacity-[0.03]" />
         </div>
 
         <motion.div
@@ -136,7 +152,7 @@ export default function Register() {
             <div>
               <label className="block text-xs font-medium text-dark-300 mb-2">Full Name *</label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type="text"
                   value={name}
@@ -150,7 +166,7 @@ export default function Register() {
             <div>
               <label className="block text-xs font-medium text-dark-300 mb-2">Email *</label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type="email"
                   value={email}
@@ -164,7 +180,7 @@ export default function Register() {
             <div>
               <label className="block text-xs font-medium text-dark-300 mb-2">Phone (optional)</label>
               <div className="relative">
-                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500" />
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type="tel"
                   value={phone}
@@ -178,7 +194,7 @@ export default function Register() {
             <div>
               <label className="block text-xs font-medium text-dark-300 mb-2">Password *</label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
@@ -189,7 +205,7 @@ export default function Register() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dark-500 hover:text-dark-300 transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dark-400 hover:text-dark-300 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -212,6 +228,28 @@ export default function Register() {
               )}
             </button>
           </form>
+
+          {fallbackOtp && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, height: 0 }}
+              animate={{ opacity: 1, y: 0, height: 'auto' }}
+              className="mt-4 p-4 rounded-xl bg-amber-500/[0.08] border border-amber-500/20"
+            >
+              <p className="text-xs text-amber-400 text-center mb-3 font-medium">
+                Email delivery failed. Your verification code:
+              </p>
+              <div className="flex items-center justify-center gap-3">
+                <span className="text-2xl font-bold text-amber-300 font-mono tracking-[8px]">{fallbackOtp}</span>
+                <button
+                  onClick={copyOtp}
+                  className="p-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 transition-colors"
+                >
+                  {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-amber-400" />}
+                </button>
+              </div>
+              <p className="text-[10px] text-amber-500/60 text-center mt-2">Also check the backend terminal logs</p>
+            </motion.div>
+          )}
 
           <p className="text-center text-sm text-dark-400 mt-8">
             Already have an account?{' '}

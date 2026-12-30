@@ -1,21 +1,27 @@
-import { useEffect } from 'react';
+import { useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import AuthGuard from './components/AuthGuard';
-import Home from './pages/Home';
-import Dashboard from './pages/Dashboard';
-import Analysis from './pages/Analysis';
-import History from './pages/History';
-import Achievements from './pages/Achievements';
-import Reports from './pages/Reports';
-import Settings from './pages/Settings';
-import Exercises from './pages/Exercises';
-import SessionComparison from './pages/SessionComparison';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import VerifyEmail from './pages/VerifyEmail';
 import { useStore } from './store/useStore';
 import { api } from './services/api';
+import { PageSkeleton } from './components/ui';
+
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const Home = lazy(() => import('./pages/Home'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Analysis = lazy(() => import('./pages/Analysis'));
+const History = lazy(() => import('./pages/History'));
+const Achievements = lazy(() => import('./pages/Achievements'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Exercises = lazy(() => import('./pages/Exercises'));
+const SessionComparison = lazy(() => import('./pages/SessionComparison'));
+
+function PageLoader() {
+  return <PageSkeleton sections={3} />;
+}
 
 function AuthInit({ children }: { children: React.ReactNode }) {
   const { token, setAuth, logout } = useStore();
@@ -44,23 +50,25 @@ function ProtectedLayout() {
 export default function App() {
   return (
     <AuthInit>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
-        <Route path="/" element={<ProtectedLayout />}>
-          <Route index element={<Home />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="analysis" element={<Analysis />} />
-          <Route path="history" element={<History />} />
-          <Route path="achievements" element={<Achievements />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="exercises" element={<Exercises />} />
-          <Route path="compare" element={<SessionComparison />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/" element={<ProtectedLayout />}>
+            <Route index element={<Home />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="analysis" element={<Analysis />} />
+            <Route path="history" element={<History />} />
+            <Route path="achievements" element={<Achievements />} />
+            <Route path="reports" element={<Reports />} />
+            <Route path="exercises" element={<Exercises />} />
+            <Route path="compare" element={<SessionComparison />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </Suspense>
     </AuthInit>
   );
 }

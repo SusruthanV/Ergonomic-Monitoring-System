@@ -33,7 +33,7 @@ const iconMap: Record<string, React.ElementType> = {
 export default function Achievements() {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [stats, setStats] = useState<AchievementStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -67,7 +67,7 @@ export default function Achievements() {
 
   return (
     <div className="min-h-full">
-      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="mb-6">
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <Award className="w-6 h-6 text-primary-400" />
           Achievements
@@ -75,7 +75,7 @@ export default function Achievements() {
         <p className="text-sm text-dark-400 mt-1">
           Track your streaks and earn badges
         </p>
-      </motion.div>
+      </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
@@ -100,7 +100,7 @@ export default function Achievements() {
         ))}
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+      <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-dark-50">Badges</h2>
           <span className="text-sm text-dark-400">
@@ -139,7 +139,7 @@ export default function Achievements() {
                   </div>
                   <p className="text-xs text-dark-400 mt-1">{badge.description}</p>
                   {badge.earned && badge.earned_at && (
-                    <p className="text-xs text-dark-500 mt-2">
+                    <p className="text-xs text-dark-400 mt-2">
                       Earned {formatISTDateOnly(badge.earned_at)}
                     </p>
                   )}
@@ -148,7 +148,7 @@ export default function Achievements() {
             );
           })}
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export default function Exercises() {
   const [categories, setCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'recommended' | 'all'>('recommended');
 
   const fetchData = async () => {
@@ -81,11 +81,7 @@ export default function Exercises() {
   return (
     <div className="min-h-full">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="mb-6"
-      >
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <Dumbbell className="w-6 h-6 text-primary-400" />
           Exercise Recommendations
@@ -93,7 +89,7 @@ export default function Exercises() {
         <p className="text-sm text-dark-400 mt-1">
           Personalized exercises based on your ergonomic analysis
         </p>
-      </motion.div>
+      </div>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6">
@@ -188,7 +184,7 @@ export default function Exercises() {
           className="glass rounded-2xl p-12 text-center"
         >
           <div className="w-16 h-16 rounded-2xl bg-dark-800/50 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-8 h-8 text-dark-500" />
+            <AlertCircle className="w-8 h-8 text-dark-400" />
           </div>
           <h3 className="text-lg font-semibold text-dark-50 mb-2">No data yet</h3>
           <p className="text-sm text-dark-400 max-w-md mx-auto">

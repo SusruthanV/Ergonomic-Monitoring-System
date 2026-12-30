@@ -142,8 +142,12 @@ async def register(data: RegisterRequest):
         await session.commit()
         await session.refresh(user)
 
-    send_otp_email(data.email, otp, user.name)
-    return {"message": "Registration successful. Verify your email with the OTP sent.", "email": data.email}
+    email_sent = send_otp_email(data.email, otp, user.name)
+    resp = {"message": "Registration successful. Verify your email with the OTP sent.", "email": data.email}
+    if not email_sent:
+        resp["otp"] = otp
+        resp["otp_hint"] = "Email failed - use this OTP to verify"
+    return resp
 
 
 @router.post("/verify-otp")
@@ -184,8 +188,12 @@ async def resend_otp(data: ResendOTPRequest):
         user.otp_expires_at = otp_expires
         await session.commit()
 
-    send_otp_email(data.email, otp, user.name)
-    return {"message": "New OTP sent to your email"}
+    email_sent = send_otp_email(data.email, otp, user.name)
+    resp = {"message": "New OTP sent to your email"}
+    if not email_sent:
+        resp["otp"] = otp
+        resp["otp_hint"] = "Email failed - use this OTP to verify"
+    return resp
 
 
 @router.post("/login")

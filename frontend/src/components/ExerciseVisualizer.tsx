@@ -350,7 +350,7 @@ export default function ExerciseVisualizer({ exerciseId, currentStep, isPlaying 
   if (!VisualComponent) {
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg viewBox="0 0 100 100" className="w-full h-full text-dark-500">
+        <svg viewBox="0 0 100 100" className="w-full h-full text-dark-400">
           <StickFigure />
           <line x1="35" y1="42" x2="50" y2="35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           <line x1="65" y1="42" x2="50" y2="35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

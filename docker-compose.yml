@@ -9,8 +9,10 @@ services:
       - "8000:8000"
     env_file:
       - ./backend/.env
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:////app/data/ergonomics.db
     volumes:
-      - backend-data:/app/data
+      - ./backend/data:/app/data
       - mediapipe-cache:/root/.cache/mediapipe
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -36,7 +38,6 @@ services:
       - ergoguard-net
 
 volumes:
-  backend-data:
   mediapipe-cache:
 
 networks:

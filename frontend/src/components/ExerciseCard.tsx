@@ -52,7 +52,7 @@ export default function ExerciseCard({ exercise, onSelect, isRecommended }: Exer
             </span>
           )}
         </div>
-        <ChevronRight className="w-4 h-4 text-dark-500 group-hover:text-primary-400 transition-colors" />
+        <ChevronRight className="w-4 h-4 text-dark-400 group-hover:text-primary-400 transition-colors" />
       </div>
 
       <h3 className="text-sm font-semibold text-dark-50 mb-1.5 group-hover:text-primary-300 transition-colors">
@@ -69,7 +69,7 @@ export default function ExerciseCard({ exercise, onSelect, isRecommended }: Exer
           <Flame className="w-3.5 h-3.5" />
           <span>{exercise.calories_estimate} cal</span>
         </div>
-        <span className="text-dark-500">|</span>
+        <span className="text-dark-400">|</span>
         <span>{exercise.step_count} steps</span>
       </div>
 
@@ -85,7 +85,7 @@ export default function ExerciseCard({ exercise, onSelect, isRecommended }: Exer
               </span>
             ))}
             {exercise.benefits.length > 2 && (
-              <span className="px-2 py-0.5 rounded-md text-[10px] text-dark-500">
+              <span className="px-2 py-0.5 rounded-md text-[10px] text-dark-400">
                 +{exercise.benefits.length - 2} more
               </span>
             )}

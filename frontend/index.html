@@ -4,12 +4,28 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f172a" />
-    <meta name="description" content="ErgoGuard - Your Complete Ergonomic Health Companion" />
+    <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f1f5f9" media="(prefers-color-scheme: light)" />
+    <meta name="description" content="ErgoGuard - AI-Powered Ergonomic Health Companion. Real-time posture analysis, eye blink detection, and disease risk prediction." />
+    <meta name="keywords" content="ergonomic, posture, health, AI, computer vision, eye blink, disease prediction" />
+    <meta name="author" content="ErgoGuard" />
+    <meta property="og:title" content="ErgoGuard - Ergonomic Monitoring System" />
+    <meta property="og:description" content="AI-powered real-time ergonomic health companion" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ErgoGuard - AI-Powered Ergonomic Health" />
+    <meta name="twitter:description" content="Real-time posture analysis, eye blink detection, and disease risk prediction." />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-    <title>ErgoGuard - Ergonomic Monitoring System</title>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+
+    <link rel="preload" as="script" href="/src/main.tsx" />
+
+    <title>ErgoGuard - AI-Powered Ergonomic Health</title>
+
     <script>
       (function () {
         try {
@@ -17,21 +33,32 @@
           if (theme !== 'light' && theme !== 'dark') theme = 'dark';
           document.documentElement.setAttribute('data-theme', theme);
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'light' ? '#f1f5f9' : '#0f172a');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#f1f5f9' : '#020617');
         } catch (e) {}
       })();
     </script>
+
     <style>
       html,
       body {
         margin: 0;
-        background-color: #0f172a;
+        background-color: #020617;
         color: #f1f5f9;
       }
       html[data-theme='light'],
       html[data-theme='light'] body {
         background-color: #f1f5f9;
         color: #020617;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
       }
     </style>
   </head>

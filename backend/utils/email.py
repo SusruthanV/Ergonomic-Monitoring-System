@@ -5,9 +5,13 @@ from config import settings
 
 
 def send_otp_email(to_email: str, otp: str, name: str) -> bool:
+    print(f"\n{'='*50}")
+    print(f"[OTP] Code for {to_email}: {otp}")
+    print(f"{'='*50}\n")
+
     if not settings.SMTP_USER or not settings.SMTP_PASSWORD:
-        print(f"[EMAIL] SMTP not configured. Would send OTP {otp} to {to_email}")
-        return True
+        print(f"[EMAIL] SMTP not configured. Using OTP from console above.")
+        return False
 
     try:
         msg = MIMEMultipart("alternative")
@@ -39,13 +43,22 @@ def send_otp_email(to_email: str, otp: str, name: str) -> bool:
         msg.attach(part1)
         msg.attach(part2)
 
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
             server.starttls()
             server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
             server.sendmail(settings.SMTP_FROM_EMAIL or settings.SMTP_USER, to_email, msg.as_string())
 
-        print(f"[EMAIL] OTP sent to {to_email}")
+        print(f"[EMAIL] OTP emailed successfully to {to_email}")
         return True
+    except smtplib.SMTPAuthenticationError as e:
+        print(f"[EMAIL] SMTP auth failed - Gmail app password may be expired: {e}")
+        return False
+    except smtplib.SMTPConnectError as e:
+        print(f"[EMAIL] SMTP connection failed: {e}")
+        return False
+    except TimeoutError:
+        print(f"[EMAIL] SMTP connection timed out")
+        return False
     except Exception as e:
-        print(f"[EMAIL] Failed to send to {to_email}: {e}")
+        print(f"[EMAIL] Failed to send to {to_email}: {type(e).__name__}: {e}")
         return False

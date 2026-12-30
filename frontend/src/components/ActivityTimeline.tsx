@@ -65,9 +65,9 @@ export default function ActivityTimeline({ sessions, onSessionClick, onDeleteSes
   if (!sessions || sessions.length === 0) {
     return (
       <div className="glass-card text-center py-8">
-        <Clock className="w-12 h-12 text-dark-500 mx-auto mb-3" />
+        <Clock className="w-12 h-12 text-dark-400 mx-auto mb-3" />
         <p className="text-sm text-dark-400">No sessions recorded yet</p>
-        <p className="text-xs text-dark-500 mt-1">Start an analysis to see your history here</p>
+        <p className="text-xs text-dark-400 mt-1">Start an analysis to see your history here</p>
       </div>
     );
   }
@@ -100,7 +100,7 @@ export default function ActivityTimeline({ sessions, onSessionClick, onDeleteSes
                   <span className="text-sm font-semibold text-dark-50">
                     {formatDate(session.created_at)}
                   </span>
-                  <span className="text-[10px] text-dark-500">
+                  <span className="text-[10px] text-dark-400">
                     {formatTime(session.created_at)}
                   </span>
                 </div>
@@ -127,12 +127,12 @@ export default function ActivityTimeline({ sessions, onSessionClick, onDeleteSes
                     e.stopPropagation();
                     onDeleteSession(session.id);
                   }}
-                  className="p-2 rounded-lg text-dark-500 hover:text-red-400 hover:bg-red-500/10 transition-all duration-300 ease-out opacity-0 group-hover:opacity-100"
+                  className="p-2 rounded-lg text-dark-400 hover:text-red-400 hover:bg-red-500/10 transition-all duration-300 ease-out opacity-0 group-hover:opacity-100"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}
-              <ArrowRight className="w-4 h-4 text-dark-500 group-hover:text-primary-400 transition-all duration-300 ease-out" />
+              <ArrowRight className="w-4 h-4 text-dark-400 group-hover:text-primary-400 transition-all duration-300 ease-out" />
             </div>
           </div>
         </motion.div>

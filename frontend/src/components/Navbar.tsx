@@ -13,21 +13,22 @@ import {
   User,
   Dumbbell,
   GitCompareArrows,
+  Sparkles,
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { useStore } from '../store/useStore';
 
 const navItems = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/analysis', label: 'Analysis', icon: Activity },
-  { to: '/history', label: 'History', icon: Clock },
-  { to: '/achievements', label: 'Achievements', icon: Award },
-  { to: '/exercises', label: 'Exercises', icon: Dumbbell },
-  { to: '/compare', label: 'Compare', icon: GitCompareArrows },
-  { to: '/reports', label: 'Reports', icon: FileText },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/', label: 'Home', icon: Home, accent: 'from-blue-400 to-indigo-500' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, accent: 'from-violet-400 to-purple-500' },
+  { to: '/analysis', label: 'Analysis', icon: Activity, accent: 'from-emerald-400 to-teal-500' },
+  { to: '/history', label: 'History', icon: Clock, accent: 'from-amber-400 to-orange-500' },
+  { to: '/achievements', label: 'Achievements', icon: Award, accent: 'from-yellow-400 to-amber-500' },
+  { to: '/exercises', label: 'Exercises', icon: Dumbbell, accent: 'from-pink-400 to-rose-500' },
+  { to: '/compare', label: 'Compare', icon: GitCompareArrows, accent: 'from-cyan-400 to-blue-500' },
+  { to: '/reports', label: 'Reports', icon: FileText, accent: 'from-indigo-400 to-blue-500' },
+  { to: '/settings', label: 'Settings', icon: Settings, accent: 'from-slate-400 to-gray-500' },
 ];
 
 export default function Navbar() {
@@ -43,23 +44,34 @@ export default function Navbar() {
   return (
     <nav className="flex flex-col h-full p-4 relative z-10">
       <div className="flex items-center gap-3 px-3 py-4 mb-6 flex-shrink-0">
-        <div className="relative group">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary-500 via-violet-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/30 group-hover:shadow-primary-500/50 transition-shadow duration-300">
-            <Brain className="w-5.5 h-5.5 text-white" />
+        <div className="relative group cursor-pointer" onClick={() => navigate('/')}>
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 via-violet-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/30 group-hover:shadow-primary-500/50 transition-all duration-300 group-hover:scale-105">
+            <Brain className="w-6 h-6 text-white" />
           </div>
-          <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-primary-500/20 to-violet-500/20 blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-primary-500/25 to-violet-500/25 blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          <motion.div
+            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-br from-secondary-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-secondary-500/30"
+            animate={{ scale: [1, 1.1, 1] }}
+            transition={{ duration: 2, repeat: Infinity }}
+          >
+            <Sparkles className="w-2 h-2 text-white" />
+          </motion.div>
         </div>
         <div className="min-w-0">
           <span className="text-xl font-bold block leading-tight">
-            <span className="gradient-text">Ergo</span>
+            <span className="gradient-text-premium">Ergo</span>
             <span className="text-dark-50/80">Guard</span>
           </span>
-          <span className="text-[10px] text-dark-500 font-medium tracking-wider uppercase">Ergonomic Health</span>
+          <span className="text-[10px] text-dark-400 font-medium tracking-wider uppercase">Ergonomic Health AI</span>
         </div>
       </div>
 
+      <div className="mb-4 px-3">
+        <div className="premium-divider" />
+      </div>
+
       <div className="flex-1 space-y-0.5 overflow-y-auto min-h-0 scrollbar-thin">
-        {navItems.map((item) => (
+        {navItems.map((item, index) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -78,24 +90,24 @@ export default function Navbar() {
                 {isActive && (
                   <motion.div
                     layoutId="nav-indicator"
-                    className="absolute left-0 w-[3px] h-6 rounded-r-full bg-gradient-to-b from-primary-400 to-violet-500 shadow-lg shadow-primary-500/30"
+                    className="absolute left-0 w-[3px] h-7 rounded-r-full bg-gradient-to-b from-primary-400 to-violet-500 shadow-lg shadow-primary-500/30"
                     transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                   />
                 )}
                 <div className={clsx(
-                  'w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 relative z-10',
+                  'w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-300 relative z-10',
                   isActive
-                    ? 'bg-primary-500/15'
-                    : 'bg-transparent group-hover:bg-dark-800/50'
+                    ? 'bg-gradient-to-br shadow-lg ' + item.accent + ' text-white'
+                    : 'bg-transparent group-hover:bg-dark-800/60'
                 )}>
                   <item.icon
                     className={clsx(
                       'w-[18px] h-[18px] transition-all duration-300',
-                      isActive && 'text-primary-400 drop-shadow-[0_0_6px_rgba(99,102,241,0.4)]'
+                      isActive && 'drop-shadow-[0_0_6px_rgba(255,255,255,0.4)]'
                     )}
                   />
                 </div>
-                <span className="relative z-10">{item.label}</span>
+                <span className="relative z-10 text-[13px]">{item.label}</span>
                 {isActive && (
                   <motion.div
                     initial={{ scale: 0 }}
@@ -109,12 +121,16 @@ export default function Navbar() {
         ))}
       </div>
 
+      <div className="mt-2 mb-2 px-3">
+        <div className="premium-divider" />
+      </div>
+
       {user && (
-        <div className="px-3 py-3 mb-2 glass rounded-xl relative overflow-hidden flex-shrink-0">
-          <div className="absolute inset-0 bg-gradient-to-r from-primary-500/[0.03] to-transparent pointer-events-none" />
+        <div className="px-3 py-3 mb-2 glass-card-premium rounded-2xl relative overflow-hidden flex-shrink-0 cursor-pointer" onClick={() => navigate('/settings')}>
+          <div className="absolute inset-0 bg-gradient-to-r from-primary-500/[0.04] to-violet-500/[0.02] pointer-events-none" />
           <div className="flex items-center gap-3 relative z-10">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500/20 to-violet-600/20 flex items-center justify-center border border-primary-500/10 flex-shrink-0">
-              <User className="w-4 h-4 text-primary-400" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/25 to-violet-600/25 flex items-center justify-center border border-primary-500/15 flex-shrink-0 shadow-lg shadow-primary-500/10">
+              <User className="w-4.5 h-4.5 text-primary-400" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-dark-50 truncate">{user.name}</p>
@@ -129,10 +145,10 @@ export default function Navbar() {
           onClick={handleLogout}
           className="sidebar-item w-full text-dark-400 hover:text-red-400 group"
         >
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 group-hover:bg-red-500/10">
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-300 group-hover:bg-red-500/10">
             <LogOut className="w-[18px] h-[18px]" />
           </div>
-          <span>Sign Out</span>
+          <span className="text-[13px]">Sign Out</span>
         </button>
       </div>
     </nav>

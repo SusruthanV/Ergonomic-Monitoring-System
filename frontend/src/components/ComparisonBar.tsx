@@ -36,7 +36,7 @@ export default function ComparisonBar({
         <span className="text-sm font-semibold text-dark-200">{label}</span>
         <div className="flex items-center gap-1.5">
           {isUnchanged ? (
-            <Minus className="w-4 h-4 text-dark-500" />
+            <Minus className="w-4 h-4 text-dark-400" />
           ) : improved ? (
             <TrendingUp className="w-4 h-4 text-secondary-400" />
           ) : (
@@ -46,7 +46,7 @@ export default function ComparisonBar({
             className={clsx(
               'text-xs font-medium',
               isUnchanged
-                ? 'text-dark-500'
+                ? 'text-dark-400'
                 : improved
                 ? 'text-secondary-400'
                 : 'text-red-400'
@@ -62,7 +62,7 @@ export default function ComparisonBar({
       <div className="space-y-2">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-dark-500 uppercase tracking-wider">Before</span>
+            <span className="text-[10px] text-dark-400 uppercase tracking-wider">Before</span>
             <span className="text-xs text-dark-300 font-mono">
               {before.toFixed(decimals)}{unit}
             </span>
@@ -79,7 +79,7 @@ export default function ComparisonBar({
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-dark-500 uppercase tracking-wider">After</span>
+            <span className="text-[10px] text-dark-400 uppercase tracking-wider">After</span>
             <span className="text-xs text-dark-300 font-mono">
               {after.toFixed(decimals)}{unit}
             </span>

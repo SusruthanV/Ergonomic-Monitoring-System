@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail, CheckCircle, RefreshCw, Brain, ArrowRight } from 'lucide-react';
+import { Mail, CheckCircle, RefreshCw, Brain, ArrowRight, Copy, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
 
@@ -9,15 +9,24 @@ export default function VerifyEmail() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const email = searchParams.get('email') || '';
+  const otpParam = searchParams.get('otp') || '';
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [fallbackOtp, setFallbackOtp] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!email) {
       navigate('/register');
     }
   }, [email, navigate]);
+
+  useEffect(() => {
+    if (otpParam && otpParam.length === 6) {
+      setOtp(otpParam.split(''));
+    }
+  }, [otpParam]);
 
   const handleOtpChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
@@ -57,13 +66,27 @@ export default function VerifyEmail() {
 
   const handleResend = async () => {
     setResending(true);
+    setFallbackOtp(null);
     try {
-      await api.resendOtp(email);
-      toast.success('New OTP sent to your email');
+      const res = await api.resendOtp(email);
+      if (res.otp) {
+        setFallbackOtp(res.otp);
+        toast('Email delivery failed - OTP shown below', { icon: '📋', duration: 10000 });
+      } else {
+        toast.success('New OTP sent to your email');
+      }
     } catch (err: any) {
       toast.error(err.message || 'Failed to resend OTP');
     } finally {
       setResending(false);
+    }
+  };
+
+  const copyOtp = () => {
+    if (fallbackOtp) {
+      navigator.clipboard.writeText(fallbackOtp);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -72,7 +95,7 @@ export default function VerifyEmail() {
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-[10%] left-[20%] w-[300px] h-[300px] rounded-full bg-secondary-500/[0.05] blur-[80px] animate-aurora" />
         <div className="absolute bottom-[10%] right-[15%] w-[250px] h-[250px] rounded-full bg-primary-500/[0.04] blur-[80px] animate-aurora" style={{ animationDelay: '-4s' }} />
-        <div className="bg-grid absolute inset-0 opacity-[0.08]" />
+        <div className="bg-grid absolute inset-0 opacity-[0.03]" />
       </div>
 
       <motion.div
@@ -136,10 +159,27 @@ export default function VerifyEmail() {
             </button>
           </div>
 
-          <p className="text-center text-xs text-dark-500 mt-4">
+          <p className="text-center text-xs text-dark-400 mt-4">
             The code expires in 10 minutes. Check your spam folder if you don't see it.
           </p>
         </div>
+
+        {fallbackOtp && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-4 p-4 rounded-xl bg-amber-500/[0.08] border border-amber-500/20 text-center"
+          >
+            <p className="text-xs text-amber-400 mb-2 font-medium">Email delivery failed. Your code:</p>
+            <div className="flex items-center justify-center gap-3">
+              <span className="text-xl font-bold text-amber-300 font-mono tracking-[6px]">{fallbackOtp}</span>
+              <button onClick={copyOtp} className="p-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 transition-colors">
+                {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
+              </button>
+            </div>
+            <p className="text-[10px] text-amber-500/60 mt-1.5">Also check the backend terminal logs</p>
+          </motion.div>
+        )}
       </motion.div>
     </div>
   );

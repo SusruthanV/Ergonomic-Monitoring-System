@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Settings as SettingsIcon,
@@ -20,6 +20,8 @@ import clsx from 'clsx';
 import { useStore } from '../store/useStore';
 
 export default function Settings() {
+  const lastThemeClick = useRef<number>(0);
+  const firstClickTheme = useRef<'dark' | 'light' | null>(null);
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
   const soundEnabled = useStore((s) => s.soundEnabled);
@@ -36,6 +38,10 @@ export default function Settings() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [saved, setSaved] = useState(true);
 
+  useEffect(() => {
+    firstClickTheme.current = null;
+  }, [theme]);
+
   const markUnsaved = () => setSaved(false);
 
   const handleSave = () => {
@@ -44,6 +50,7 @@ export default function Settings() {
   };
 
   const handleReset = () => {
+    console.log('[Settings] handleReset called');
     setCameraDevice('default');
     setAnalysisInterval(2000);
     setNeckThreshold(15);
@@ -101,7 +108,7 @@ export default function Settings() {
               onChange={(e) => { setAnalysisInterval(Number(e.target.value)); markUnsaved(); }}
               className="w-full accent-primary-500"
             />
-            <div className="flex justify-between text-[10px] text-dark-500 mt-1">
+            <div className="flex justify-between text-[10px] text-dark-400 mt-1">
               <span>0.5s</span>
               <span>5.0s</span>
             </div>
@@ -207,7 +214,7 @@ export default function Settings() {
                   onChange={(e) => { setVolume(Number(e.target.value)); markUnsaved(); }}
                   className="w-full accent-primary-500"
                 />
-                <div className="flex justify-between text-[10px] text-dark-500 mt-1">
+                <div className="flex justify-between text-[10px] text-dark-400 mt-1">
                   <span>Mute</span>
                   <span>Max</span>
                 </div>
@@ -255,7 +262,7 @@ export default function Settings() {
               onChange={(e) => { setDataRetention(Number(e.target.value)); markUnsaved(); }}
               className="w-full accent-primary-500"
             />
-            <div className="flex justify-between text-[10px] text-dark-500 mt-1">
+            <div className="flex justify-between text-[10px] text-dark-400 mt-1">
               <span>7 days</span>
               <span>365 days</span>
             </div>
@@ -280,12 +287,12 @@ export default function Settings() {
           {[
             { mode: 'dark' as const, label: 'Dark', icon: Moon },
             { mode: 'light' as const, label: 'Light', icon: Sun },
-          ].map((t) => (
+          ].map((t, index) => (
             <button
               key={t.mode}
-              onClick={() => { setTheme(t.mode); markUnsaved(); }}
+              onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (e.nativeEvent && e.nativeEvent.detail === 0) return; const now = Date.now(); if (now - lastThemeClick.current < 300) return; if (firstClickTheme.current && firstClickTheme.current !== t.mode) return; firstClickTheme.current = t.mode; lastThemeClick.current = now; setTheme(t.mode); markUnsaved(); }}
               className={clsx(
-                'flex-1 p-4 rounded-xl flex flex-col items-center gap-2 transition-all duration-300',
+                'flex-1 p-4 rounded-xl flex flex-col items-center gap-2 transition-all duration-300 relative z-10',
                 theme === t.mode
                   ? 'bg-primary-500/10 border border-primary-500/30 text-primary-400 shadow-lg shadow-primary-500/10'
                   : 'bg-white/[0.02] border border-white/[0.04] text-dark-400 hover:text-dark-50 hover:bg-white/[0.04]'
@@ -302,13 +309,13 @@ export default function Settings() {
 
   return (
     <div className="min-h-full max-w-4xl mx-auto">
-      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="mb-6">
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <SettingsIcon className="w-6 h-6 text-primary-400" />
           Settings
         </h1>
         <p className="text-sm text-dark-400 mt-1">Configure your ergonomic monitoring preferences</p>
-      </motion.div>
+      </div>
 
       <div className="space-y-4 mb-8">
         {sections.map((section, i) => (

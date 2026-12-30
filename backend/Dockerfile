@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p /app/static /app/data
+RUN mkdir -p /app/static /app/data && touch /app/data/.gitkeep
 
 EXPOSE 8000
 

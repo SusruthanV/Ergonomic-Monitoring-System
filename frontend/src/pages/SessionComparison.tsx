@@ -28,7 +28,7 @@ export default function SessionComparison() {
   const [session1Id, setSession1Id] = useState<number | null>(null);
   const [session2Id, setSession2Id] = useState<number | null>(null);
   const [comparison, setComparison] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [comparing, setComparing] = useState(false);
 
   const fetchSessions = async () => {
@@ -99,30 +99,24 @@ export default function SessionComparison() {
 
   if (sessions.length < 2) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+      <div
         className="flex flex-col items-center justify-center py-20 text-center"
       >
         <div className="w-20 h-20 rounded-2xl bg-dark-800/50 flex items-center justify-center mb-6">
-          <GitCompareArrows className="w-10 h-10 text-dark-500" />
+          <GitCompareArrows className="w-10 h-10 text-dark-400" />
         </div>
         <h2 className="text-xl font-semibold text-dark-50 mb-2">Not enough sessions</h2>
         <p className="text-sm text-dark-400 max-w-md">
           You need at least 2 analysis sessions to compare. Complete more sessions to see your improvement over time.
         </p>
-      </motion.div>
+      </div>
     );
   }
 
   return (
     <div className="min-h-full">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="mb-6"
-      >
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <GitCompareArrows className="w-6 h-6 text-primary-400" />
           Session Comparison
@@ -130,7 +124,7 @@ export default function SessionComparison() {
         <p className="text-sm text-dark-400 mt-1">
           Compare two sessions to see your improvement
         </p>
-      </motion.div>
+      </div>
 
       {/* Session Selectors */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -279,7 +273,7 @@ export default function SessionComparison() {
                 <span className="text-sm font-semibold text-dark-200">Session 1</span>
               </div>
               <p className="text-xs text-dark-400 mb-2">{formatISTShort(comparison.session_1.created_at)}</p>
-              <div className="flex items-center gap-2 text-xs text-dark-500">
+              <div className="flex items-center gap-2 text-xs text-dark-400">
                 <Clock className="w-3.5 h-3.5" />
                 <span>{comparison.session_1.duration_minutes} minutes</span>
               </div>
@@ -304,7 +298,7 @@ export default function SessionComparison() {
                 <span className="text-sm font-medium text-dark-200">Session 2</span>
               </div>
               <p className="text-xs text-dark-400 mb-2">{formatISTShort(comparison.session_2.created_at)}</p>
-              <div className="flex items-center gap-2 text-xs text-dark-500">
+              <div className="flex items-center gap-2 text-xs text-dark-400">
                 <Clock className="w-3.5 h-3.5" />
                 <span>{comparison.session_2.duration_minutes} minutes</span>
               </div>

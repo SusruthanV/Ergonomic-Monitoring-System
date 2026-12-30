@@ -93,7 +93,10 @@ export const useStore = create<AppState>((set) => ({
     set({ token, isAuthLoading: false });
   },
 
-  theme: (localStorage.getItem('theme') as 'dark' | 'light') || 'dark',
+  theme: (() => {
+    const stored = localStorage.getItem('theme');
+    return (stored as 'dark' | 'light') || 'dark';
+  })(),
 
   setTheme: (theme) => {
     localStorage.setItem('theme', theme);

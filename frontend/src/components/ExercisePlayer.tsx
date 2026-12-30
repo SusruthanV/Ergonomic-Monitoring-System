@@ -125,7 +125,7 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
               transition={{ duration: 0.3 }}
             />
           </div>
-          <div className="flex justify-between mt-1.5 text-[10px] text-dark-500">
+          <div className="flex justify-between mt-1.5 text-[10px] text-dark-400">
             <span>{formatTime(totalTimeLeft)} remaining</span>
             <span>{Math.round(progress)}% complete</span>
           </div>
@@ -186,7 +186,7 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
                 <p className="text-sm text-dark-400 mb-1">
                   You finished all {totalSteps} steps
                 </p>
-                <p className="text-xs text-dark-500 mb-6">
+                <p className="text-xs text-dark-400 mb-6">
                   Estimated {exercise.calories_estimate} calories burned
                 </p>
                 <div className="flex gap-3 justify-center">
@@ -316,7 +316,7 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
         )}
 
         {/* Exercise info */}
-        <div className="px-4 pb-4 flex justify-center gap-4 text-xs text-dark-500">
+        <div className="px-4 pb-4 flex justify-center gap-4 text-xs text-dark-400">
           <div className="flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
             <span>{exercise.duration_minutes} min</span>

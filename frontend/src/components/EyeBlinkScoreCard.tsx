@@ -110,8 +110,8 @@ export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCar
           />
         </div>
         <div className="flex justify-between mt-1">
-          <span className="text-[10px] text-dark-500">0</span>
-          <span className="text-[10px] text-dark-500">30/min</span>
+          <span className="text-[10px] text-dark-400">0</span>
+          <span className="text-[10px] text-dark-400">30/min</span>
         </div>
       </div>
 

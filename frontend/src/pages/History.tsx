@@ -25,7 +25,7 @@ const ITEMS_PER_PAGE = 10;
 
 export default function History() {
   const { sessions, setSessions } = useStore();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedSession, setSelectedSession] = useState<SessionSummary | null>(null);
   const [sessionDetail, setSessionDetail] = useState<any>(null);
@@ -159,7 +159,7 @@ export default function History() {
   return (
     <div className="min-h-full">
       <div className="flex items-center justify-between mb-6">
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
+        <div>
           <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
             <Clock className="w-6 h-6 text-primary-400" />
             Session History
@@ -167,32 +167,27 @@ export default function History() {
           <p className="text-sm text-dark-400 mt-1">
             View and manage your analysis sessions
           </p>
-        </motion.div>
+        </div>
         <div className="flex items-center gap-2">
-          <motion.button
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
+          <button
             onClick={handleExportCsv}
             className="btn-secondary px-4 py-2 text-sm"
           >
             <Download className="w-4 h-4" />
             CSV
-          </motion.button>
-          <motion.button
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.05 }}
+          </button>
+          <button
             onClick={handleExport}
             className="btn-secondary px-4 py-2 text-sm"
           >
             <Download className="w-4 h-4" />
             JSON
-          </motion.button>
+          </button>
         </div>
       </div>
 
       <div className="relative mb-4">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
         <input
           type="text"
           value={search}
@@ -203,7 +198,7 @@ export default function History() {
         {search && (
           <button
             onClick={() => setSearch('')}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dark-500 hover:text-dark-300 transition-colors"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dark-400 hover:text-dark-300 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -340,7 +335,7 @@ export default function History() {
                         className={clsx(
                           'flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all',
                           savingNotes
-                            ? 'text-dark-500 cursor-not-allowed'
+                            ? 'text-dark-400 cursor-not-allowed'
                             : 'text-primary-400 hover:bg-primary-500/10'
                         )}
                       >
@@ -353,7 +348,7 @@ export default function History() {
                       onChange={(e) => setSessionNotes(e.target.value)}
                       placeholder="Add notes about this session..."
                       rows={3}
-                      className="w-full px-3 py-2 rounded-lg bg-dark-900/50 border border-dark-700/50 text-sm text-dark-50 placeholder-dark-500 focus:outline-none focus:border-primary-500/50 resize-none transition-all"
+                      className="w-full px-3 py-2 rounded-lg bg-dark-900/50 border border-dark-700/50 text-sm text-dark-50 placeholder-dark-400 focus:outline-none focus:border-primary-500/50 resize-none transition-all"
                     />
                   </div>
                 </div>
@@ -369,7 +364,7 @@ export default function History() {
               exit={{ opacity: 0 }}
               className="glass-card flex flex-col items-center justify-center py-16"
             >
-              <Clock className="w-16 h-16 text-dark-500 mb-4" />
+              <Clock className="w-16 h-16 text-dark-400 mb-4" />
               <p className="text-sm text-dark-400">Select a session to view details</p>
             </motion.div>
           )}

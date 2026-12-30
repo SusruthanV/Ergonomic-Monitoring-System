@@ -51,7 +51,7 @@ export default function Reports() {
 
   return (
     <div className="min-h-full">
-      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="mb-6">
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <FileText className="w-6 h-6 text-primary-400" />
           Reports
@@ -59,7 +59,7 @@ export default function Reports() {
         <p className="text-sm text-dark-400 mt-1">
           Generate PDF reports for any time period
         </p>
-      </motion.div>
+      </div>
 
       <div className="space-y-6">
         {CATEGORIES.map((cat, catIdx) => {
@@ -93,11 +93,11 @@ export default function Reports() {
                       {generating === period.value ? (
                         <Loader2 className="w-4 h-4 text-primary-400 animate-spin" />
                       ) : (
-                        <Download className="w-4 h-4 text-dark-500 group-hover:text-primary-400 transition-colors opacity-0 group-hover:opacity-100" />
+                        <Download className="w-4 h-4 text-dark-400 group-hover:text-primary-400 transition-colors opacity-0 group-hover:opacity-100" />
                       )}
                     </div>
                     <p className="text-sm font-medium text-dark-50">{period.label}</p>
-                    <p className="text-xs text-dark-500 mt-1">PDF Report</p>
+                    <p className="text-xs text-dark-400 mt-1">PDF Report</p>
                   </button>
                 ))}
               </div>
