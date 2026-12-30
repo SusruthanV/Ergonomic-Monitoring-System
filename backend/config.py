@@ -30,5 +30,12 @@ class Settings:
 
     OTP_EXPIRE_MINUTES = 10
 
+    AI_API_KEY = os.environ.get("AI_API_KEY", "") or os.environ.get("OPENAI_API_KEY", "")
+    AI_API_URL = os.environ.get(
+        "AI_API_URL", "https://api.openai.com/v1/chat/completions"
+    )
+    AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini")
+    AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", "30"))
+
 
 settings = Settings()

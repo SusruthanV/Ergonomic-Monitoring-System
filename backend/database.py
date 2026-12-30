@@ -116,6 +116,27 @@ class UserAchievement(Base):
     earned_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class Appointment(Base):
+    __tablename__ = "appointments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), index=True)
+    place_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    place_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    place_kind: Mapped[str] = mapped_column(String(32), default="clinic")
+    place_address: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    place_phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    place_lat: Mapped[float] = mapped_column(Float)
+    place_lon: Mapped[float] = mapped_column(Float)
+    appointment_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    appointment_time: Mapped[str] = mapped_column(String(5), nullable=False)
+    reason: Mapped[str] = mapped_column(String(100), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

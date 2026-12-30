@@ -22,6 +22,7 @@ import {
   Lock,
   BarChart3,
   Smartphone,
+  Bot,
 } from 'lucide-react';
 import PremiumParticles from '../components/PremiumParticles';
 import AnimatedNumber from '../components/AnimatedNumber';
@@ -81,6 +82,16 @@ const features: {
     color: 'text-teal-400',
     bg: 'bg-teal-500/10',
     to: '/consultation',
+  },
+  {
+    icon: Bot,
+    title: 'AI Health Assistant',
+    description: 'Chat with an AI assistant that explains your scores, risks, and recommends next steps using your latest analysis data.',
+    gradient: 'from-fuchsia-500 to-purple-600',
+    glow: 'shadow-fuchsia-500/25',
+    color: 'text-fuchsia-400',
+    bg: 'bg-fuchsia-500/10',
+    to: '/assistant',
   },
 ];
 

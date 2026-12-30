@@ -175,3 +175,55 @@ export interface ReverseGeocodeResult {
   lat: number;
   lon: number;
 }
+
+export type AppointmentStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
+
+export interface Appointment {
+  id: number;
+  place_id: string;
+  place_name: string;
+  place_kind: CareKind;
+  place_address: string | null;
+  place_phone: string | null;
+  place_lat: number;
+  place_lon: number;
+  appointment_date: string;
+  appointment_time: string;
+  reason: string;
+  notes: string | null;
+  status: AppointmentStatus;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AppointmentCreatePayload {
+  place_id: string;
+  place_name: string;
+  place_kind: CareKind;
+  place_address: string | null;
+  place_phone: string | null;
+  place_lat: number;
+  place_lon: number;
+  appointment_date: string;
+  appointment_time: string;
+  reason: string;
+  notes?: string | null;
+}
+
+export type AssistantRole = 'user' | 'assistant';
+
+export interface AssistantMessage {
+  id: string;
+  role: AssistantRole;
+  content: string;
+  createdAt: string;
+  suggestions?: string[];
+  provider?: string;
+}
+
+export interface AssistantChatResponse {
+  reply: string;
+  suggestions: string[];
+  provider: string;
+  intent: string;
+}

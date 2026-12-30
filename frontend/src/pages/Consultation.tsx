@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ElementType, FormEvent } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Stethoscope,
   MapPin,
@@ -19,11 +19,23 @@ import {
   ExternalLink,
   Lock,
   Compass,
+  CalendarDays,
+  CalendarPlus,
+  Trash2,
+  Ban,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { api } from '../services/api';
-import type { CareFilter, CareKind, CarePlace, NearbyCareResponse } from '../types';
+import AppointmentModal from '../components/AppointmentModal';
+import type {
+  Appointment,
+  AppointmentStatus,
+  CareFilter,
+  CareKind,
+  CarePlace,
+  NearbyCareResponse,
+} from '../types';
 
 const RADIUS_OPTIONS = [
   { label: '2 km', value: 2000 },
@@ -76,7 +88,68 @@ function prettyUrl(url: string): string {
   }
 }
 
-function CareCard({ place, index }: { place: CarePlace; index: number }) {
+const STATUS_META: Record<AppointmentStatus, { label: string; badge: string }> = {
+  pending: {
+    label: 'Pending',
+    badge: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
+  },
+  confirmed: {
+    label: 'Confirmed',
+    badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+  },
+  cancelled: {
+    label: 'Cancelled',
+    badge: 'bg-red-500/10 text-red-300 border-red-500/25',
+  },
+  completed: {
+    label: 'Completed',
+    badge: 'bg-primary-500/10 text-primary-300 border-primary-500/25',
+  },
+};
+
+function localTodayISO(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatAppointmentDate(dateStr: string): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  if (!year || !month || !day) return dateStr;
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatAppointmentTime(timeStr: string): string {
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return timeStr;
+  const period = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 || 12;
+  return `${hour12}:${String(minutes).padStart(2, '0')} ${period}`;
+}
+
+function sortAppointments(items: Appointment[]): Appointment[] {
+  return [...items].sort((a, b) => {
+    const dateDiff = a.appointment_date.localeCompare(b.appointment_date);
+    return dateDiff !== 0 ? dateDiff : a.appointment_time.localeCompare(b.appointment_time);
+  });
+}
+
+function CareCard({
+  place,
+  index,
+  onBook,
+}: {
+  place: CarePlace;
+  index: number;
+  onBook: (place: CarePlace) => void;
+}) {
   const meta = KIND_META[place.kind] || KIND_META.clinic;
   const Icon = meta.icon;
   const phoneHref = place.phone ? `tel:${place.phone.replace(/[^+\d]/g, '')}` : null;
@@ -171,33 +244,141 @@ function CareCard({ place, index }: { place: CarePlace; index: number }) {
       </div>
 
       <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => onBook(place)}
+          className="btn-primary flex-1 py-2.5 text-xs gap-1.5"
+        >
+          <CalendarPlus className="w-3.5 h-3.5" />
+          Book Appointment
+        </button>
         <a
           href={place.directions_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-primary flex-1 py-2.5 text-xs gap-1.5"
+          className="btn-secondary py-2.5 px-4 text-xs gap-1.5"
         >
           <Navigation className="w-3.5 h-3.5" />
           Directions
         </a>
         {phoneHref && (
-          <a href={phoneHref} className="btn-secondary py-2.5 px-4 text-xs gap-1.5">
+          <a
+            href={phoneHref}
+            aria-label={`Call ${place.name}`}
+            title="Call"
+            className="btn-secondary py-2.5 px-3"
+          >
             <Phone className="w-3.5 h-3.5" />
+          </a>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+function AppointmentCard({
+  appointment,
+  isUpcoming,
+  busy,
+  onCancel,
+  onDelete,
+}: {
+  appointment: Appointment;
+  isUpcoming: boolean;
+  busy: boolean;
+  onCancel: (appointment: Appointment) => void;
+  onDelete: (appointment: Appointment) => void;
+}) {
+  const meta = STATUS_META[appointment.status] || STATUS_META.pending;
+  const phoneHref = appointment.place_phone
+    ? `tel:${appointment.place_phone.replace(/[^+\d]/g, '')}`
+    : null;
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${appointment.place_lat},${appointment.place_lon}`;
+
+  return (
+    <div className="glass-card rounded-2xl p-4">
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="min-w-0">
+          <h3
+            className="text-sm font-semibold text-dark-50 truncate"
+            title={appointment.place_name}
+          >
+            {appointment.place_name}
+          </h3>
+          <p className="text-[11px] text-dark-400 capitalize truncate">
+            {appointment.place_kind}
+            {appointment.place_address ? ` · ${appointment.place_address}` : ''}
+          </p>
+        </div>
+        <span
+          className={clsx(
+            'px-2 py-0.5 rounded-md text-[10px] font-semibold border flex-shrink-0',
+            meta.badge
+          )}
+        >
+          {meta.label}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dark-200 mb-2">
+        <span className="flex items-center gap-1.5">
+          <CalendarDays className="w-3.5 h-3.5 text-primary-400" />
+          {formatAppointmentDate(appointment.appointment_date)}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5 text-primary-400" />
+          {formatAppointmentTime(appointment.appointment_time)}
+        </span>
+      </div>
+
+      <p className="text-xs text-dark-300">
+        <span className="text-dark-400">Reason:</span> {appointment.reason}
+      </p>
+      {appointment.notes && (
+        <p className="text-xs text-dark-400 mt-1 whitespace-pre-line break-words">
+          <span className="text-dark-500">Notes:</span> {appointment.notes}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 mt-3">
+        <a
+          href={directionsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-secondary py-1.5 px-3 text-[11px]"
+        >
+          <Navigation className="w-3 h-3" />
+          Directions
+        </a>
+        {phoneHref && (
+          <a href={phoneHref} className="btn-secondary py-1.5 px-3 text-[11px]">
+            <Phone className="w-3 h-3" />
             Call
           </a>
         )}
-        <a
-          href={place.osm_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`View ${place.name} on OpenStreetMap`}
-          title="View on OpenStreetMap"
-          className="btn-ghost px-3 py-2.5"
-        >
-          <MapPin className="w-3.5 h-3.5" />
-        </a>
+        {isUpcoming ? (
+          <button
+            type="button"
+            onClick={() => onCancel(appointment)}
+            disabled={busy}
+            className="btn-ghost py-1.5 px-3 text-[11px] text-amber-300 hover:text-amber-200 ml-auto"
+          >
+            <Ban className="w-3 h-3" />
+            {busy ? 'Cancelling...' : 'Cancel'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onDelete(appointment)}
+            disabled={busy}
+            className="btn-ghost py-1.5 px-3 text-[11px] text-red-300 hover:text-red-200 ml-auto"
+          >
+            <Trash2 className="w-3 h-3" />
+            {busy ? 'Removing...' : 'Remove'}
+          </button>
+        )}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -213,6 +394,10 @@ export default function Consultation() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [bookingPlace, setBookingPlace] = useState<CarePlace | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [busyAppointmentId, setBusyAppointmentId] = useState<number | null>(null);
   const requestIdRef = useRef(0);
   const labelTokenRef = useRef(0);
 
@@ -248,6 +433,60 @@ export default function Consultation() {
     if (!coords) return;
     performSearch(coords, radius, careType);
   }, [coords, radius, careType, performSearch]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .fetchAppointments()
+      .then((res) => {
+        if (active) {
+          setAppointments(sortAppointments((res?.appointments || []) as Appointment[]));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAppointmentCreated = (appointment: Appointment) => {
+    setAppointments((prev) => sortAppointments([...prev, appointment]));
+    setBookingPlace(null);
+    toast.success('Appointment request submitted');
+  };
+
+  const handleCancelAppointment = async (appointment: Appointment) => {
+    if (!window.confirm(`Cancel your appointment request at ${appointment.place_name}?`)) return;
+    setBusyAppointmentId(appointment.id);
+    try {
+      const res = await api.cancelAppointment(appointment.id);
+      const updated = res?.appointment as Appointment | undefined;
+      if (updated) {
+        setAppointments((prev) =>
+          sortAppointments(prev.map((item) => (item.id === updated.id ? updated : item)))
+        );
+      }
+      toast.success('Appointment cancelled');
+    } catch (err: any) {
+      toast.error(err?.message || 'Unable to cancel appointment');
+    } finally {
+      setBusyAppointmentId(null);
+    }
+  };
+
+  const handleDeleteAppointment = async (appointment: Appointment) => {
+    if (!window.confirm('Remove this appointment from your list?')) return;
+    setBusyAppointmentId(appointment.id);
+    try {
+      await api.deleteAppointment(appointment.id);
+      setAppointments((prev) => prev.filter((item) => item.id !== appointment.id));
+      toast.success('Appointment removed');
+    } catch (err: any) {
+      toast.error(err?.message || 'Unable to remove appointment');
+    } finally {
+      setBusyAppointmentId(null);
+    }
+  };
 
   const handleUseMyLocation = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -329,6 +568,12 @@ export default function Consultation() {
 
   const results = data?.results ?? [];
   const radiusLabel = RADIUS_OPTIONS.find((opt) => opt.value === radius)?.label ?? `${radius / 1000} km`;
+  const todayISO = localTodayISO();
+  const isUpcomingAppointment = (appointment: Appointment) =>
+    (appointment.status === 'pending' || appointment.status === 'confirmed') &&
+    appointment.appointment_date >= todayISO;
+  const upcomingAppointments = appointments.filter(isUpcomingAppointment);
+  const historyAppointments = [...appointments.filter((a) => !isUpcomingAppointment(a))].reverse();
 
   return (
     <div className="min-h-full">
@@ -474,6 +719,75 @@ export default function Consultation() {
         </div>
       </motion.div>
 
+      {/* My Appointments */}
+      {appointments.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12 }}
+          className="mb-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-sm font-semibold text-dark-50 flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-primary-400" />
+              My Appointments
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-500/10 text-primary-300 border border-primary-500/20">
+                {upcomingAppointments.length} upcoming
+              </span>
+            </h2>
+            {historyAppointments.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowHistory((prev) => !prev)}
+                className="btn-ghost text-xs px-3 py-1.5"
+              >
+                {showHistory ? 'Hide' : 'Show'} past &amp; cancelled ({historyAppointments.length})
+              </button>
+            )}
+          </div>
+
+          {upcomingAppointments.length > 0 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {upcomingAppointments.map((appointment) => (
+                <AppointmentCard
+                  key={appointment.id}
+                  appointment={appointment}
+                  isUpcoming
+                  busy={busyAppointmentId === appointment.id}
+                  onCancel={handleCancelAppointment}
+                  onDelete={handleDeleteAppointment}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="glass rounded-xl px-4 py-3 text-xs text-dark-400">
+              No upcoming appointments. Click &ldquo;Book Appointment&rdquo; on any care provider
+              below to request a new visit.
+            </div>
+          )}
+
+          {showHistory && historyAppointments.length > 0 && (
+            <div className="mt-4">
+              <p className="text-[11px] uppercase tracking-wider text-dark-400 font-semibold mb-2">
+                Past &amp; cancelled
+              </p>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {historyAppointments.map((appointment) => (
+                  <AppointmentCard
+                    key={appointment.id}
+                    appointment={appointment}
+                    isUpcoming={false}
+                    busy={busyAppointmentId === appointment.id}
+                    onCancel={handleCancelAppointment}
+                    onDelete={handleDeleteAppointment}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </motion.div>
+      )}
+
       {/* Results summary */}
       {hasSearched && !loading && !error && data && (
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -602,7 +916,12 @@ export default function Consultation() {
       {!loading && !error && results.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {results.map((place, index) => (
-            <CareCard key={place.id} place={place} index={index} />
+            <CareCard
+              key={place.id}
+              place={place}
+              index={index}
+              onBook={setBookingPlace}
+            />
           ))}
         </div>
       )}
@@ -620,6 +939,16 @@ export default function Consultation() {
           </p>
         </div>
       </div>
+
+      <AnimatePresence>
+        {bookingPlace && (
+          <AppointmentModal
+            place={bookingPlace}
+            onClose={() => setBookingPlace(null)}
+            onCreated={handleAppointmentCreated}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

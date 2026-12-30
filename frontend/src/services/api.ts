@@ -238,4 +238,48 @@ export const api = {
     });
     return handleResponse(res);
   },
+
+  async fetchAppointments(): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/consultation/appointments`, {
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async createAppointment(payload: any): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/consultation/appointments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res);
+  },
+
+  async cancelAppointment(id: number): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/consultation/appointments/${id}/cancel`, {
+      method: 'PATCH',
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async deleteAppointment(id: number): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/consultation/appointments/${id}`, {
+      method: 'DELETE',
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async chatWithAssistant(
+    message: string,
+    history: { role: string; content: string }[]
+  ): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/assistant/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ message, history }),
+    });
+    return handleResponse(res);
+  },
 };

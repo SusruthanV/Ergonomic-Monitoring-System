@@ -18,6 +18,7 @@ import {
   Command,
   Check,
   Stethoscope,
+  Bot,
 } from 'lucide-react';
 
 interface CommandItem {
@@ -38,6 +39,7 @@ const commands: CommandItem[] = [
   { id: 'achievements', label: 'Achievements', icon: Award, path: '/achievements', category: 'Navigation', keywords: ['achievements', 'badges', 'rewards', 'goals'] },
   { id: 'exercises', label: 'Exercises', icon: Dumbbell, path: '/exercises', category: 'Navigation', keywords: ['exercises', 'workout', 'stretch', 'posture'] },
   { id: 'consultation', label: 'Consultation', icon: Stethoscope, path: '/consultation', category: 'Navigation', keywords: ['consultation', 'doctor', 'hospital', 'clinic', 'nearby', 'location'] },
+  { id: 'assistant', label: 'AI Assistant', icon: Bot, path: '/assistant', category: 'Navigation', keywords: ['assistant', 'ai', 'chat', 'bot', 'help', 'questions', 'advice'] },
   { id: 'compare', label: 'Compare Sessions', icon: GitCompareArrows, path: '/compare', category: 'Navigation', keywords: ['compare', 'comparison', 'sessions', 'diff'] },
   { id: 'reports', label: 'Reports', icon: FileText, path: '/reports', category: 'Navigation', keywords: ['reports', 'export', 'pdf', 'summary'] },
   { id: 'settings', label: 'Settings', icon: Settings, path: '/settings', shortcut: 'G S', category: 'Navigation', keywords: ['settings', 'preferences', 'account', 'profile'] },

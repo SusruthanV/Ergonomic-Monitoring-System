@@ -6,6 +6,8 @@ from .achievements import router as achievements_router
 from .reports import router as reports_router
 from .exercises import router as exercises_router
 from .consultation import router as consultation_router
+from .appointments import router as appointments_router
+from .assistant import router as assistant_router
 
 __all__ = [
     "analysis_router",
@@ -16,4 +18,6 @@ __all__ = [
     "reports_router",
     "exercises_router",
     "consultation_router",
+    "appointments_router",
+    "assistant_router",
 ]
