@@ -36,6 +36,7 @@ async def get_achievements(user: User = Depends(get_current_user), db: AsyncSess
 async def get_stats(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_session)):
     result = await db.execute(
         select(UserSession)
+        .where(UserSession.user_id == user.id)
         .where(UserSession.ended_at.isnot(None))
         .order_by(UserSession.created_at.desc())
     )
@@ -97,6 +98,7 @@ async def check_and_award_badges(user: User = Depends(get_current_user), db: Asy
     
     sessions_result = await db.execute(
         select(UserSession)
+        .where(UserSession.user_id == user.id)
         .where(UserSession.ended_at.isnot(None))
         .order_by(UserSession.created_at.desc())
     )
@@ -120,7 +122,11 @@ async def check_and_award_badges(user: User = Depends(get_current_user), db: Asy
             newly_earned.append("night_owl")
             break
     
-    agg_result = await db.execute(select(ScoreAggregate))
+    agg_result = await db.execute(
+        select(ScoreAggregate).where(
+            ScoreAggregate.session_id.in_(select(UserSession.id).where(UserSession.user_id == user.id))
+        )
+    )
     aggs = agg_result.scalars().all()
     if any(a.posture_score >= 100 for a in aggs) and "perfect_posture" not in earned_ids:
         db.add(UserAchievement(user_id=user.id, badge_id="perfect_posture"))

@@ -2,7 +2,7 @@ import { useRef, useEffect, useState, useCallback } from 'react';
 import type { AnalysisResult, ConnectionStats } from '../types';
 
 const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-const WS_URL = `${WS_PROTOCOL}//${window.location.host}/ws/analyze`;
+const WS_BASE_URL = `${WS_PROTOCOL}//${window.location.host}/ws/analyze`;
 const MAX_RECONNECT_DELAY = 30000;
 const INITIAL_RECONNECT_DELAY = 1000;
 
@@ -26,7 +26,11 @@ export function useWebSocket() {
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
 
     try {
-      const ws = new WebSocket(WS_URL);
+      const token = localStorage.getItem('token');
+      const wsUrl = token
+        ? `${WS_BASE_URL}?token=${encodeURIComponent(token)}`
+        : WS_BASE_URL;
+      const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
       ws.onopen = () => {

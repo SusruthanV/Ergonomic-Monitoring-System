@@ -6,13 +6,14 @@ import cv2
 import numpy as np
 from datetime import datetime
 import mediapipe as mp
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from models.posture_analyzer import PostureAnalyzer
 from models.eye_blink_detector import EyeBlinkDetector
 from models.disease_predictor import DiseasePredictor
 from models.scorer import ErgonomicScorer
-from database import async_session, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
+from database import async_session, PrivacySettings, User, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
+from routes.auth import get_user_id_from_token
 from config import settings
 
 router = APIRouter()
@@ -43,6 +44,9 @@ class SessionState:
         self.scorer = ErgonomicScorer()
         self.frame_count = 0
         self.db_session_id = None
+        self.user_id = None
+        self.session_started = False
+        self.store_history = True
         self.posture_history = []
         self.start_time = time.time()
         self.last_db_store_time = time.time()
@@ -118,10 +122,22 @@ async def store_records(session_id: int, state: SessionState, blink_info: dict |
 
 
 @router.websocket("/ws/analyze")
-async def websocket_endpoint(websocket: WebSocket):
+async def websocket_endpoint(
+    websocket: WebSocket, token: str | None = Query(None)
+):
+    user_id = get_user_id_from_token(token)
+    if user_id is not None:
+        async with async_session() as check_session:
+            if await check_session.get(User, user_id) is None:
+                user_id = None
+    if user_id is None:
+        await websocket.close(code=4401)
+        return
+
     await websocket.accept()
 
     state = SessionState()
+    state.user_id = user_id
     session_key = f"session_{id(state)}"
     active_sessions[session_key] = state
 
@@ -131,14 +147,19 @@ async def websocket_endpoint(websocket: WebSocket):
             message = json.loads(raw_data)
 
             if message.get("type") == "start_session":
-                if state.db_session_id is None:
+                if not state.session_started:
                     async with async_session() as db_session:
-                        user_session = UserSession()
-                        db_session.add(user_session)
-                        await db_session.commit()
-                        await db_session.refresh(user_session)
-                        state.db_session_id = user_session.id
-                        state.start_time = time.time()
+                        privacy = await db_session.get(PrivacySettings, user_id)
+                        state.store_history = privacy.store_history if privacy else True
+                        if state.store_history:
+                            user_session = UserSession(user_id=user_id)
+                            db_session.add(user_session)
+                            await db_session.commit()
+                            await db_session.refresh(user_session)
+                            state.db_session_id = user_session.id
+                    state.session_started = True
+                    state.start_time = time.time()
+                    state.last_db_store_time = time.time()
                 await websocket.send_json({"type": "session_started", "session_id": state.db_session_id})
                 continue
 
@@ -149,14 +170,15 @@ async def websocket_endpoint(websocket: WebSocket):
                         if result:
                             result.ended_at = datetime.utcnow()
                             await db_session.commit()
-                    state.db_session_id = None
+                state.db_session_id = None
+                state.session_started = False
                 await websocket.send_json({"type": "session_stopped"})
                 continue
 
             if message.get("type") != "frame":
                 continue
 
-            if state.db_session_id is None:
+            if not state.session_started:
                 continue
 
             frame_data = message.get("data", "")
@@ -230,7 +252,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 break
 
             current_time = time.time()
-            if current_time - state.last_db_store_time >= 30.0:
+            if state.db_session_id is not None and current_time - state.last_db_store_time >= 30.0:
                 await store_records(
                     state.db_session_id, state, blink_data,
                     (risk_scores, overall_risk) if response.get("disease_risk") else None,

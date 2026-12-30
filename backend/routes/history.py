@@ -5,13 +5,17 @@ from pydantic import BaseModel
 from sqlalchemy import select, func, delete, Integer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_session, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
+from database import get_session, User, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
+from routes.auth import get_current_user
 
 router = APIRouter(prefix="/api/history")
 
 
 @router.get("/sessions")
-async def list_sessions(db: AsyncSession = Depends(get_session)):
+async def list_sessions(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     stmt = (
         select(
             UserSession.id,
@@ -25,6 +29,7 @@ async def list_sessions(db: AsyncSession = Depends(get_session)):
             func.sum(ScoreAggregate.session_duration_minutes).label("total_duration"),
         )
         .outerjoin(ScoreAggregate, UserSession.id == ScoreAggregate.session_id)
+        .where(UserSession.user_id == user.id)
         .group_by(UserSession.id)
         .order_by(UserSession.created_at.desc())
     )
@@ -49,9 +54,13 @@ async def list_sessions(db: AsyncSession = Depends(get_session)):
 
 
 @router.get("/sessions/{session_id}")
-async def get_session(session_id: int, db: AsyncSession = Depends(get_session)):
+async def get_session(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     result = await db.get(UserSession, session_id)
-    if not result:
+    if not result or result.user_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found")
 
     score_count = await db.execute(
@@ -82,9 +91,13 @@ async def get_session(session_id: int, db: AsyncSession = Depends(get_session)):
 
 
 @router.get("/sessions/{session_id}/posture")
-async def get_session_posture(session_id: int, db: AsyncSession = Depends(get_session)):
+async def get_session_posture(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     result = await db.get(UserSession, session_id)
-    if not result:
+    if not result or result.user_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found")
 
     stmt = (
@@ -113,9 +126,13 @@ async def get_session_posture(session_id: int, db: AsyncSession = Depends(get_se
 
 
 @router.get("/sessions/{session_id}/blinks")
-async def get_session_blinks(session_id: int, db: AsyncSession = Depends(get_session)):
+async def get_session_blinks(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     result = await db.get(UserSession, session_id)
-    if not result:
+    if not result or result.user_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found")
 
     stmt = (
@@ -142,9 +159,13 @@ async def get_session_blinks(session_id: int, db: AsyncSession = Depends(get_ses
 
 
 @router.get("/sessions/{session_id}/risks")
-async def get_session_risks(session_id: int, db: AsyncSession = Depends(get_session)):
+async def get_session_risks(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     result = await db.get(UserSession, session_id)
-    if not result:
+    if not result or result.user_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found")
 
     stmt = (
@@ -170,9 +191,13 @@ async def get_session_risks(session_id: int, db: AsyncSession = Depends(get_sess
 
 
 @router.delete("/sessions/{session_id}")
-async def delete_session(session_id: int, db: AsyncSession = Depends(get_session)):
+async def delete_session(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     result = await db.get(UserSession, session_id)
-    if not result:
+    if not result or result.user_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found")
 
     await db.delete(result)
@@ -185,9 +210,14 @@ class NotesUpdate(BaseModel):
 
 
 @router.patch("/sessions/{session_id}/notes")
-async def update_session_notes(session_id: int, body: NotesUpdate, db: AsyncSession = Depends(get_session)):
+async def update_session_notes(
+    session_id: int,
+    body: NotesUpdate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     result = await db.get(UserSession, session_id)
-    if not result:
+    if not result or result.user_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found")
 
     result.notes = body.notes

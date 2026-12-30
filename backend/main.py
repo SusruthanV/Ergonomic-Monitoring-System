@@ -11,8 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from database import init_db, get_session, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
-from routes import analysis_router, history_router, dashboard_router, auth_router, achievements_router, reports_router, exercises_router, consultation_router, appointments_router, assistant_router
+from database import init_db, get_session, User, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
+from routes.auth import get_current_user
+from routes import analysis_router, history_router, dashboard_router, auth_router, achievements_router, reports_router, exercises_router, consultation_router, appointments_router, assistant_router, privacy_router
 
 
 @asynccontextmanager
@@ -46,13 +47,19 @@ app.include_router(exercises_router)
 app.include_router(consultation_router)
 app.include_router(appointments_router)
 app.include_router(assistant_router)
+app.include_router(privacy_router)
 
 
 @app.get("/api/compare")
-async def compare_sessions(session_id_1: int, session_id_2: int, db: AsyncSession = Depends(get_session)):
+async def compare_sessions(
+    session_id_1: int,
+    session_id_2: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     async def get_stats(sid: int):
         session = await db.get(UserSession, sid)
-        if not session:
+        if not session or session.user_id != user.id:
             return None
 
         score_stmt = select(

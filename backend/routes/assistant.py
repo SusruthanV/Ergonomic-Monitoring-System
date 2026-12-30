@@ -16,6 +16,7 @@ from database import (
     DiseaseRiskRecord,
     EyeBlinkRecord,
     PostureRecord,
+    PrivacySettings,
     ScoreAggregate,
     User,
     UserSession,
@@ -156,8 +157,10 @@ def _fmt(value: Any, digits: int = 1) -> str:
 
 
 async def _gather_context(user: User, db: AsyncSession) -> dict:
+    owned_session_ids = select(UserSession.id).where(UserSession.user_id == user.id)
     recent_result = await db.execute(
         select(ScoreAggregate)
+        .where(ScoreAggregate.session_id.in_(owned_session_ids))
         .order_by(ScoreAggregate.timestamp.desc())
         .limit(10)
     )
@@ -187,6 +190,7 @@ async def _gather_context(user: User, db: AsyncSession) -> dict:
 
     risk_record_result = await db.execute(
         select(DiseaseRiskRecord)
+        .where(DiseaseRiskRecord.session_id.in_(owned_session_ids))
         .order_by(DiseaseRiskRecord.timestamp.desc())
         .limit(1)
     )
@@ -195,12 +199,18 @@ async def _gather_context(user: User, db: AsyncSession) -> dict:
     overall_risk = float(risk_record.overall_risk_score or 0) if risk_record else None
 
     blink_result = await db.execute(
-        select(EyeBlinkRecord).order_by(EyeBlinkRecord.timestamp.desc()).limit(1)
+        select(EyeBlinkRecord)
+        .where(EyeBlinkRecord.session_id.in_(owned_session_ids))
+        .order_by(EyeBlinkRecord.timestamp.desc())
+        .limit(1)
     )
     latest_blink = blink_result.scalar_one_or_none()
 
     posture_result = await db.execute(
-        select(PostureRecord).order_by(PostureRecord.timestamp.desc()).limit(1)
+        select(PostureRecord)
+        .where(PostureRecord.session_id.in_(owned_session_ids))
+        .order_by(PostureRecord.timestamp.desc())
+        .limit(1)
     )
     latest_posture = posture_result.scalar_one_or_none()
 
@@ -216,7 +226,7 @@ async def _gather_context(user: User, db: AsyncSession) -> dict:
     upcoming_appointments = list(appointments_result.scalars().all())
 
     total_sessions_result = await db.execute(
-        select(func.count()).select_from(UserSession)
+        select(func.count()).select_from(UserSession).where(UserSession.user_id == user.id)
     )
     total_sessions = int(total_sessions_result.scalar() or 0)
 
@@ -755,7 +765,10 @@ async def assistant_chat(
 
     language = request.language
 
-    if settings.AI_API_KEY:
+    privacy = await db.get(PrivacySettings, user.id)
+    ai_allowed = privacy.allow_ai_processing if privacy else True
+
+    if settings.AI_API_KEY and ai_allowed:
         try:
             provider_reply = await asyncio.to_thread(
                 _call_llm,

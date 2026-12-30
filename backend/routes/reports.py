@@ -11,7 +11,8 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
 
-from database import get_session, UserSession, ScoreAggregate
+from database import get_session, User, UserSession, ScoreAggregate
+from routes.auth import get_current_user
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -109,7 +110,8 @@ def generate_pdf(sessions_data: list, period_label: str, stats: dict) -> BytesIO
 @router.get("/generate")
 async def generate_report(
     period: str = Query("7d", description="Time period"),
-    db: AsyncSession = Depends(get_session)
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
 ):
     if period not in PERIOD_MAP:
         period = "7d"
@@ -120,6 +122,7 @@ async def generate_report(
         since = now - delta
         result = await db.execute(
             select(UserSession)
+            .where(UserSession.user_id == user.id)
             .where(UserSession.created_at >= since)
             .where(UserSession.ended_at.isnot(None))
             .order_by(UserSession.created_at.desc())
@@ -127,6 +130,7 @@ async def generate_report(
     else:
         result = await db.execute(
             select(UserSession)
+            .where(UserSession.user_id == user.id)
             .where(UserSession.ended_at.isnot(None))
             .order_by(UserSession.created_at.desc())
         )

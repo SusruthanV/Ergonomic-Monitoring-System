@@ -39,6 +39,21 @@ def create_access_token(data: dict) -> str:
     )
 
 
+def get_user_id_from_token(token: str | None) -> int | None:
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(
+            token,
+            settings.JWT_SECRET,
+            algorithms=[settings.JWT_ALGORITHM],
+        )
+        user_id = payload.get("sub")
+        return int(user_id) if user_id is not None else None
+    except (JWTError, TypeError, ValueError):
+        return None
+
+
 async def get_current_user(authorization: str = Header(...)) -> User:
     scheme = "Bearer "
     if not authorization.startswith(scheme):

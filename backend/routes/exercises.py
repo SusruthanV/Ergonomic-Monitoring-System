@@ -3,7 +3,8 @@ from fastapi import APIRouter, Query, Depends
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_session, ScoreAggregate, DiseaseRiskRecord, PostureRecord, EyeBlinkRecord
+from database import get_session, User, UserSession, ScoreAggregate, DiseaseRiskRecord, PostureRecord, EyeBlinkRecord
+from routes.auth import get_current_user
 from models.exercise_recommender import ExerciseRecommender
 
 router = APIRouter(prefix="/api/exercises")
@@ -11,9 +12,14 @@ recommender = ExerciseRecommender()
 
 
 @router.get("/recommendations")
-async def get_recommendations(db: AsyncSession = Depends(get_session)):
+async def get_recommendations(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
+    owned_session_ids = select(UserSession.id).where(UserSession.user_id == user.id)
     latest_score = await db.execute(
         select(ScoreAggregate)
+        .where(ScoreAggregate.session_id.in_(owned_session_ids))
         .order_by(ScoreAggregate.timestamp.desc())
         .limit(1)
     )
@@ -21,6 +27,7 @@ async def get_recommendations(db: AsyncSession = Depends(get_session)):
 
     latest_risk = await db.execute(
         select(DiseaseRiskRecord)
+        .where(DiseaseRiskRecord.session_id.in_(owned_session_ids))
         .order_by(DiseaseRiskRecord.timestamp.desc())
         .limit(1)
     )
@@ -28,6 +35,7 @@ async def get_recommendations(db: AsyncSession = Depends(get_session)):
 
     latest_posture = await db.execute(
         select(PostureRecord)
+        .where(PostureRecord.session_id.in_(owned_session_ids))
         .order_by(PostureRecord.timestamp.desc())
         .limit(1)
     )
@@ -35,6 +43,7 @@ async def get_recommendations(db: AsyncSession = Depends(get_session)):
 
     latest_blink = await db.execute(
         select(EyeBlinkRecord)
+        .where(EyeBlinkRecord.session_id.in_(owned_session_ids))
         .order_by(EyeBlinkRecord.timestamp.desc())
         .limit(1)
     )

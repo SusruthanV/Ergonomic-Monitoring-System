@@ -81,7 +81,9 @@ export const api = {
   },
 
   async fetchDashboardSummary(): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/dashboard/summary`);
+    const res = await fetch(`${API_BASE}/api/dashboard/summary`, {
+      headers: { ...authHeaders() },
+    });
     const data = await handleResponse<any>(res);
     return {
       ...data,
@@ -92,12 +94,16 @@ export const api = {
   },
 
   async fetchTrends(days: number = 7): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/dashboard/trends?days=${days}`);
+    const res = await fetch(`${API_BASE}/api/dashboard/trends?days=${days}`, {
+      headers: { ...authHeaders() },
+    });
     return handleResponse(res);
   },
 
   async fetchSessions(): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/history/sessions`);
+    const res = await fetch(`${API_BASE}/api/history/sessions`, {
+      headers: { ...authHeaders() },
+    });
     const data = await handleResponse<any>(res);
     const sessions = (data.sessions || []).map((s: any) => ({
       ...s,
@@ -109,23 +115,30 @@ export const api = {
   },
 
   async fetchSessionDetail(id: number): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/history/sessions/${id}`);
+    const res = await fetch(`${API_BASE}/api/history/sessions/${id}`, {
+      headers: { ...authHeaders() },
+    });
     return handleResponse(res);
   },
 
   async fetchSessionPosture(id: number): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/history/sessions/${id}/posture`);
+    const res = await fetch(`${API_BASE}/api/history/sessions/${id}/posture`, {
+      headers: { ...authHeaders() },
+    });
     return handleResponse(res);
   },
 
   async fetchSessionBlinks(id: number): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/history/sessions/${id}/blinks`);
+    const res = await fetch(`${API_BASE}/api/history/sessions/${id}/blinks`, {
+      headers: { ...authHeaders() },
+    });
     return handleResponse(res);
   },
 
   async deleteSession(id: number): Promise<void> {
     const res = await fetch(`${API_BASE}/api/history/sessions/${id}`, {
       method: 'DELETE',
+      headers: { ...authHeaders() },
     });
     if (!res.ok) {
       throw new Error(`Failed to delete session: ${res.status}`);
@@ -135,14 +148,16 @@ export const api = {
   async updateSessionNotes(id: number, notes: string | null): Promise<any> {
     const res = await fetch(`${API_BASE}/api/history/sessions/${id}/notes`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ notes }),
     });
     return handleResponse(res);
   },
 
   async fetchRealtime(sessionId: number): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/dashboard/realtime/${sessionId}`);
+    const res = await fetch(`${API_BASE}/api/dashboard/realtime/${sessionId}`, {
+      headers: { ...authHeaders() },
+    });
     return handleResponse(res);
   },
 
@@ -183,7 +198,9 @@ export const api = {
   },
 
   async fetchExerciseRecommendations(): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/exercises/recommendations`);
+    const res = await fetch(`${API_BASE}/api/exercises/recommendations`, {
+      headers: { ...authHeaders() },
+    });
     return handleResponse(res);
   },
 
@@ -201,7 +218,9 @@ export const api = {
   },
 
   async compareSessions(sessionId1: number, sessionId2: number): Promise<any> {
-    const res = await fetch(`${API_BASE}/api/compare?session_id_1=${sessionId1}&session_id_2=${sessionId2}`);
+    const res = await fetch(`${API_BASE}/api/compare?session_id_1=${sessionId1}&session_id_2=${sessionId2}`, {
+      headers: { ...authHeaders() },
+    });
     return handleResponse(res);
   },
 
@@ -267,6 +286,72 @@ export const api = {
     const res = await fetch(`${API_BASE}/api/consultation/appointments/${id}`, {
       method: 'DELETE',
       headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async fetchPrivacySettings(): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/privacy/settings`, {
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async updatePrivacySettings(data: {
+    store_history?: boolean;
+    allow_ai_processing?: boolean;
+    data_retention_days?: number;
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/privacy/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async exportMyData(format: 'json' | 'csv'): Promise<void> {
+    const res = await fetch(`${API_BASE}/api/privacy/export?format=${format}`, {
+      headers: { ...authHeaders() },
+    });
+    if (!res.ok) {
+      throw new Error('Failed to export data');
+    }
+    const stamp = new Date().toISOString().split('T')[0];
+    let blob: Blob;
+    if (format === 'json') {
+      const payload = await res.json();
+      payload.local_preferences = {
+        theme: localStorage.getItem('theme'),
+        language: localStorage.getItem('ergoguard_language'),
+        soundEnabled: localStorage.getItem('soundEnabled'),
+        volume: localStorage.getItem('volume'),
+      };
+      blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    } else {
+      blob = await res.blob();
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ergoguard-data-export-${stamp}.${format}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
+  async clearHealthData(): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/privacy/data`, {
+      method: 'DELETE',
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async deleteAccount(password: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/privacy/account`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ password }),
     });
     return handleResponse(res);
   },

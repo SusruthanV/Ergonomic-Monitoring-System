@@ -36,6 +36,9 @@ class UserSession(Base):
     __tablename__ = "user_sessions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -116,6 +119,18 @@ class UserAchievement(Base):
     earned_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class PrivacySettings(Base):
+    __tablename__ = "privacy_settings"
+
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), primary_key=True)
+    store_history: Mapped[bool] = mapped_column(Boolean, default=True)
+    allow_ai_processing: Mapped[bool] = mapped_column(Boolean, default=True)
+    data_retention_days: Mapped[int] = mapped_column(Integer, default=90)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
+
 class Appointment(Base):
     __tablename__ = "appointments"
 
@@ -140,6 +155,16 @@ class Appointment(Base):
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if settings.DATABASE_URL.startswith("sqlite"):
+            columns = await conn.exec_driver_sql("PRAGMA table_info(user_sessions)")
+            column_names = {row[1] for row in columns.fetchall()}
+            if "user_id" not in column_names:
+                await conn.exec_driver_sql(
+                    "ALTER TABLE user_sessions ADD COLUMN user_id INTEGER REFERENCES users(id)"
+                )
+            await conn.exec_driver_sql(
+                "CREATE INDEX IF NOT EXISTS ix_user_sessions_user_id ON user_sessions (user_id)"
+            )
 
 
 async def get_session() -> AsyncSession:

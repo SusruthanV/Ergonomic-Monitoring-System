@@ -1,21 +1,31 @@
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Query, Depends
-from sqlalchemy import select, func, and_
+from fastapi import APIRouter, Query, Depends, HTTPException
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_session, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
+from database import get_session, User, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
 from routes.analysis import active_sessions
+from routes.auth import get_current_user
 
-router = APIRouter(prefix="/api/dashboard")
+router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 
 @router.get("/summary")
-async def get_summary(db: AsyncSession = Depends(get_session)):
-    total_sessions = await db.execute(select(func.count()).select_from(UserSession))
+async def get_summary(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
+    owned_session_ids = select(UserSession.id).where(UserSession.user_id == user.id)
+
+    total_sessions = await db.execute(
+        select(func.count()).select_from(UserSession).where(UserSession.user_id == user.id)
+    )
     total_sessions = total_sessions.scalar()
 
     total_time = await db.execute(
-        select(func.sum(ScoreAggregate.session_duration_minutes))
+        select(func.sum(ScoreAggregate.session_duration_minutes)).where(
+            ScoreAggregate.session_id.in_(owned_session_ids)
+        )
     )
     total_time = total_time.scalar() or 0.0
 
@@ -25,14 +35,19 @@ async def get_summary(db: AsyncSession = Depends(get_session)):
             func.avg(ScoreAggregate.posture_score),
             func.avg(ScoreAggregate.eye_blink_score),
             func.avg(ScoreAggregate.disease_risk_score),
-        )
+        ).where(ScoreAggregate.session_id.in_(owned_session_ids))
     )
     avg_row = avg_scores.one()
 
-    active_count = len(active_sessions)
+    active_count = sum(
+        1
+        for state in active_sessions.values()
+        if getattr(state, "user_id", None) == user.id
+    )
 
     latest_scores = await db.execute(
         select(ScoreAggregate)
+        .where(ScoreAggregate.session_id.in_(owned_session_ids))
         .order_by(ScoreAggregate.timestamp.desc())
         .limit(10)
     )
@@ -65,8 +80,13 @@ async def get_summary(db: AsyncSession = Depends(get_session)):
 
 
 @router.get("/trends")
-async def get_trends(days: int = Query(7, ge=1, le=90), db: AsyncSession = Depends(get_session)):
+async def get_trends(
+    days: int = Query(7, ge=1, le=90),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     since = datetime.utcnow() - timedelta(days=days)
+    owned_session_ids = select(UserSession.id).where(UserSession.user_id == user.id)
 
     stmt = (
         select(
@@ -77,7 +97,10 @@ async def get_trends(days: int = Query(7, ge=1, le=90), db: AsyncSession = Depen
             func.avg(ScoreAggregate.disease_risk_score).label("avg_disease_risk"),
             func.count(ScoreAggregate.id).label("record_count"),
         )
-        .where(ScoreAggregate.timestamp >= since)
+        .where(
+            ScoreAggregate.timestamp >= since,
+            ScoreAggregate.session_id.in_(owned_session_ids),
+        )
         .group_by(func.date(ScoreAggregate.timestamp))
         .order_by(func.date(ScoreAggregate.timestamp).asc())
     )
@@ -103,10 +126,14 @@ async def get_trends(days: int = Query(7, ge=1, le=90), db: AsyncSession = Depen
 
 
 @router.get("/realtime/{session_id}")
-async def get_realtime(session_id: int, db: AsyncSession = Depends(get_session)):
+async def get_realtime(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
     session_result = await db.get(UserSession, session_id)
-    if not session_result:
-        return {"error": "Session not found", "active": False}
+    if not session_result or session_result.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Session not found")
 
     is_active = False
     for key, state in active_sessions.items():
