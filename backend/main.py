@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from database import init_db, get_session, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
-from routes import analysis_router, history_router, dashboard_router, auth_router, achievements_router, reports_router, exercises_router
+from routes import analysis_router, history_router, dashboard_router, auth_router, achievements_router, reports_router, exercises_router, consultation_router
 
 
 @asynccontextmanager
@@ -43,6 +43,7 @@ app.include_router(dashboard_router)
 app.include_router(achievements_router)
 app.include_router(reports_router)
 app.include_router(exercises_router)
+app.include_router(consultation_router)
 
 
 @app.get("/api/compare")

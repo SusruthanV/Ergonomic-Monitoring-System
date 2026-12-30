@@ -126,3 +126,52 @@ export interface Exercise {
   equipment_needed: string;
   calories_estimate: number;
 }
+
+export type CareKind = 'hospital' | 'clinic' | 'doctor';
+
+export type CareFilter = 'all' | CareKind;
+
+export interface CarePlace {
+  id: string;
+  name: string;
+  kind: CareKind;
+  specialty: string | null;
+  address: string | null;
+  phone: string | null;
+  website: string | null;
+  opening_hours: string | null;
+  emergency: boolean;
+  operator: string | null;
+  lat: number;
+  lon: number;
+  distance_km: number;
+  maps_url: string;
+  directions_url: string;
+  osm_url: string;
+}
+
+export interface NearbyCareResponse {
+  location: { lat: number; lon: number };
+  radius_m: number;
+  care_type: CareFilter;
+  results: CarePlace[];
+  count: number;
+  source: string;
+  attribution: string;
+  cached: boolean;
+  disclaimer: string;
+}
+
+export interface GeocodeResult {
+  display_name: string;
+  lat: number;
+  lon: number;
+  type: string | null;
+}
+
+export interface ReverseGeocodeResult {
+  label: string;
+  display_name: string;
+  lat: number;
+  lon: number;
+}

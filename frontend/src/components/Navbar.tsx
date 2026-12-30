@@ -14,6 +14,7 @@ import {
   Dumbbell,
   GitCompareArrows,
   Sparkles,
+  Stethoscope,
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
@@ -26,6 +27,7 @@ const navItems = [
   { to: '/history', label: 'History', icon: Clock, accent: 'from-amber-400 to-orange-500' },
   { to: '/achievements', label: 'Achievements', icon: Award, accent: 'from-yellow-400 to-amber-500' },
   { to: '/exercises', label: 'Exercises', icon: Dumbbell, accent: 'from-pink-400 to-rose-500' },
+  { to: '/consultation', label: 'Consultation', icon: Stethoscope, accent: 'from-teal-400 to-emerald-500' },
   { to: '/compare', label: 'Compare', icon: GitCompareArrows, accent: 'from-cyan-400 to-blue-500' },
   { to: '/reports', label: 'Reports', icon: FileText, accent: 'from-indigo-400 to-blue-500' },
   { to: '/settings', label: 'Settings', icon: Settings, accent: 'from-slate-400 to-gray-500' },

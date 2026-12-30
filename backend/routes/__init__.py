@@ -5,6 +5,7 @@ from .auth import router as auth_router
 from .achievements import router as achievements_router
 from .reports import router as reports_router
 from .exercises import router as exercises_router
+from .consultation import router as consultation_router
 
 __all__ = [
     "analysis_router",
@@ -14,4 +15,5 @@ __all__ = [
     "achievements_router",
     "reports_router",
     "exercises_router",
+    "consultation_router",
 ]

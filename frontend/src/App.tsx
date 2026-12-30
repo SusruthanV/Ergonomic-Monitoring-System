@@ -18,6 +18,7 @@ const Reports = lazy(() => import('./pages/Reports'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Exercises = lazy(() => import('./pages/Exercises'));
 const SessionComparison = lazy(() => import('./pages/SessionComparison'));
+const Consultation = lazy(() => import('./pages/Consultation'));
 
 function PageLoader() {
   return <PageSkeleton sections={3} />;
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="achievements" element={<Achievements />} />
             <Route path="reports" element={<Reports />} />
             <Route path="exercises" element={<Exercises />} />
+            <Route path="consultation" element={<Consultation />} />
             <Route path="compare" element={<SessionComparison />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/" replace />} />

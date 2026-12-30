@@ -204,4 +204,38 @@ export const api = {
     const res = await fetch(`${API_BASE}/api/compare?session_id_1=${sessionId1}&session_id_2=${sessionId2}`);
     return handleResponse(res);
   },
+
+  async findNearbyCare(params: {
+    lat: number;
+    lon: number;
+    radius?: number;
+    type?: string;
+  }): Promise<any> {
+    const query = new URLSearchParams({
+      lat: String(params.lat),
+      lon: String(params.lon),
+      radius: String(params.radius ?? 5000),
+      care_type: params.type ?? 'all',
+    });
+    const res = await fetch(`${API_BASE}/api/consultation/nearby?${query}`, {
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async geocodeLocation(query: string): Promise<any> {
+    const params = new URLSearchParams({ q: query });
+    const res = await fetch(`${API_BASE}/api/consultation/geocode?${params}`, {
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async reverseGeocode(lat: number, lon: number): Promise<any> {
+    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
+    const res = await fetch(`${API_BASE}/api/consultation/reverse?${params}`, {
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
 };

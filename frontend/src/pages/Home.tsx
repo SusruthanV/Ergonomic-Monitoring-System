@@ -1,7 +1,9 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
+  Stethoscope,
   Eye,
   Shield,
   Award,
@@ -24,7 +26,16 @@ import {
 import PremiumParticles from '../components/PremiumParticles';
 import AnimatedNumber from '../components/AnimatedNumber';
 
-const features = [
+const features: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  gradient: string;
+  glow: string;
+  color: string;
+  bg: string;
+  to?: string;
+}[] = [
   {
     icon: Activity,
     title: 'Posture Analysis',
@@ -60,6 +71,16 @@ const features = [
     glow: 'shadow-pink-500/25',
     color: 'text-pink-400',
     bg: 'bg-pink-500/10',
+  },
+  {
+    icon: Stethoscope,
+    title: 'Nearby Care Finder',
+    description: 'Locate the nearest hospitals, clinics, and doctors based on your location for professional consultation.',
+    gradient: 'from-teal-500 to-emerald-600',
+    glow: 'shadow-teal-500/25',
+    color: 'text-teal-400',
+    bg: 'bg-teal-500/10',
+    to: '/consultation',
   },
 ];
 
@@ -272,12 +293,13 @@ export default function Home() {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {features.map((feature, i) => (
             <motion.div
               key={feature.title}
               variants={itemVariants}
               whileHover={{ y: -8, scale: 1.02 }}
+              onClick={() => feature.to && navigate(feature.to)}
               className="glass-card-premium group cursor-pointer gradient-border"
             >
               <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 shadow-lg ${feature.glow} group-hover:shadow-xl group-hover:scale-110 transition-all duration-400`}>
