@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Camera, CameraOff, Play, Square, Activity, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface CameraViewProps {
   videoRef: React.RefObject<HTMLVideoElement>;
@@ -25,6 +26,7 @@ export default function CameraView({
   onStartSession,
   onStopSession,
 }: CameraViewProps) {
+  const { t } = useI18n();
 
   return (
     <motion.div
@@ -44,7 +46,7 @@ export default function CameraView({
               <Camera className="w-5 h-5 text-primary-400" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-dark-50">Camera Feed</h3>
+              <h3 className="text-sm font-semibold text-dark-50">{t('analysis.camera.title')}</h3>
               <div className="flex items-center gap-2 mt-0.5">
                 <div className="relative">
                   <div
@@ -56,7 +58,7 @@ export default function CameraView({
                   {isCameraActive && <div className="absolute inset-0 w-1.5 h-1.5 rounded-full bg-secondary-500 animate-ping-slow opacity-75" />}
                 </div>
                 <span className="text-[11px] text-dark-400 font-medium">
-                  {isCameraActive ? 'Active' : 'Inactive'}
+                  {isCameraActive ? t('analysis.camera.active') : t('analysis.camera.inactive')}
                 </span>
               </div>
             </div>
@@ -69,7 +71,7 @@ export default function CameraView({
                 className="px-3 py-1.5 rounded-lg bg-primary-500/[0.08] text-primary-400 text-xs font-semibold flex items-center gap-1.5 border border-primary-500/15 shadow-lg shadow-primary-500/10"
               >
                 <Activity className="w-3 h-3 animate-pulse-soft" />
-                Analyzing
+                {t('analysis.camera.analyzing')}
                 <Sparkles className="w-3 h-3" />
               </motion.span>
             )}
@@ -107,7 +109,7 @@ export default function CameraView({
 
             {/* Status text */}
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-dark-950/60 backdrop-blur-sm border border-primary-500/15">
-              <span className="text-[10px] text-primary-300 font-medium tracking-wider">AI ANALYSIS ACTIVE</span>
+              <span className="text-[10px] text-primary-300 font-medium tracking-wider">{t('analysis.camera.aiActive')}</span>
             </div>
           </div>
         )}
@@ -119,8 +121,8 @@ export default function CameraView({
               <CameraOff className="w-10 h-10" />
             </div>
             <div className="text-center">
-              <span className="text-sm font-medium block mb-1">Camera not active</span>
-              <span className="text-xs text-dark-400">Click below to start</span>
+              <span className="text-sm font-medium block mb-1">{t('analysis.camera.notActive')}</span>
+              <span className="text-xs text-dark-400">{t('analysis.camera.clickBelow')}</span>
             </div>
           </div>
         )}
@@ -161,7 +163,7 @@ export default function CameraView({
               className="btn-glow flex-1 py-3"
             >
               <Camera className="w-4 h-4" />
-              Start Camera
+              {t('analysis.camera.start')}
             </motion.button>
           ) : (
             <>
@@ -173,7 +175,7 @@ export default function CameraView({
                   className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-secondary-500 to-emerald-600 hover:from-secondary-600 hover:to-emerald-700 text-white text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-secondary-500/25"
                 >
                   <Play className="w-4 h-4" />
-                  Start Analysis
+                  {t('analysis.camera.startAnalysis')}
                 </motion.button>
               ) : (
                 <motion.button
@@ -183,7 +185,7 @@ export default function CameraView({
                   className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-red-500/25"
                 >
                   <Square className="w-4 h-4" />
-                  Stop Analysis
+                  {t('analysis.camera.stopAnalysis')}
                 </motion.button>
               )}
               <motion.button

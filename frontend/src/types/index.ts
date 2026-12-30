@@ -219,6 +219,7 @@ export interface AssistantMessage {
   createdAt: string;
   suggestions?: string[];
   provider?: string;
+  language?: string;
 }
 
 export interface AssistantChatResponse {

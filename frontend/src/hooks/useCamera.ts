@@ -1,10 +1,12 @@
 import { useRef, useState, useCallback } from 'react';
+import { useI18n } from '../i18n';
 
 const FRAME_WIDTH = 640;
 const FRAME_HEIGHT = 480;
 const JPEG_QUALITY = 0.6;
 
 export function useCamera() {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -34,14 +36,16 @@ export function useCamera() {
       setIsActive(true);
     } catch (err: any) {
       const message = err?.name === 'NotAllowedError'
-        ? 'Camera permission denied. Please allow camera access.'
+        ? t('common.camera.permissionDenied')
         : err?.name === 'NotFoundError'
-        ? 'No camera found on this device.'
-        : `Camera error: ${err?.message || 'Unknown error'}`;
+        ? t('common.camera.notFound')
+        : t('common.camera.error', {
+            message: err?.message || t('common.camera.unknownError'),
+          });
       setError(message);
       setIsActive(false);
     }
-  }, []);
+  }, [t]);
 
   const stopCamera = useCallback(() => {
     if (intervalRef.current) {

@@ -14,12 +14,13 @@ import AnimatedNumber from '../components/AnimatedNumber';
 import HealthPulse from '../components/HealthPulse';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
-function getGreeting(): string {
+function getGreeting(t: (key: string) => string): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return t('dashboard.greeting.morning');
+  if (hour < 17) return t('dashboard.greeting.afternoon');
+  return t('dashboard.greeting.evening');
 }
 
 const containerVariants = {
@@ -37,6 +38,7 @@ const itemVariants = {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const {
     trends,
     sessions,
@@ -64,7 +66,7 @@ export default function Dashboard() {
       setTrends(trendData?.trends || trendData || []);
       setSessions(sessionData?.sessions || sessionData || []);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to load dashboard data');
+      toast.error(err?.message || t('dashboard.error.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -117,16 +119,16 @@ export default function Dashboard() {
         <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary-500/10 to-violet-500/10 flex items-center justify-center mb-6 border border-primary-500/10 shadow-lg shadow-primary-500/5">
           <Activity className="w-12 h-12 text-primary-400/60" />
         </div>
-        <h2 className="text-2xl font-bold text-dark-50 mb-3">No data yet</h2>
+        <h2 className="text-2xl font-bold text-dark-50 mb-3">{t('dashboard.empty.title')}</h2>
         <p className="text-sm text-dark-400 mb-8 max-w-md leading-relaxed">
-          Start an analysis session to see your ergonomic health dashboard with scores, trends, and activity history.
+          {t('dashboard.empty.description')}
         </p>
         <button
           onClick={() => navigate('/analysis')}
           className="btn-glow px-8 py-3 text-sm group"
         >
           <Play className="w-4 h-4" />
-          Start Your First Analysis
+          {t('dashboard.empty.cta')}
           <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
         </button>
       </motion.div>
@@ -135,7 +137,7 @@ export default function Dashboard() {
 
   const statsCards = [
     {
-      label: 'Total Sessions',
+      label: t('dashboard.stats.totalSessions'),
       value: dashboardSummary?.total_sessions ?? 0,
       icon: Activity,
       gradient: 'from-blue-500 to-indigo-600',
@@ -144,11 +146,11 @@ export default function Dashboard() {
       bg: 'bg-blue-500/10',
     },
     {
-      label: 'Total Time',
+      label: t('dashboard.stats.totalTime'),
       value: dashboardSummary?.total_hours
         ? dashboardSummary.total_hours.toFixed(1)
         : '0',
-      suffix: 'h',
+      suffix: t('dashboard.stats.hoursSuffix'),
       icon: Clock,
       gradient: 'from-emerald-500 to-teal-600',
       glow: 'shadow-emerald-500/20',
@@ -156,7 +158,7 @@ export default function Dashboard() {
       bg: 'bg-emerald-500/10',
     },
     {
-      label: 'Average Score',
+      label: t('dashboard.stats.avgScore'),
       value: dashboardSummary?.avg_score
         ? dashboardSummary.avg_score
         : 0,
@@ -168,7 +170,7 @@ export default function Dashboard() {
       decimals: 1,
     },
     {
-      label: 'Best Score',
+      label: t('dashboard.stats.bestScore'),
       value: dashboardSummary?.best_score
         ? dashboardSummary.best_score
         : 0,
@@ -191,11 +193,11 @@ export default function Dashboard() {
       <motion.div variants={itemVariants} className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
-            {getGreeting()}, User
+            {t('dashboard.greeting.user', { greeting: getGreeting(t) })}
             <div className="w-2 h-2 rounded-full bg-secondary-400 shadow-lg shadow-secondary-400/50 animate-pulse-soft" />
           </h1>
           <p className="text-sm text-dark-400 mt-1">
-            Here's your ergonomic health overview
+            {t('dashboard.subtitle')}
           </p>
         </div>
         <motion.button
@@ -205,7 +207,7 @@ export default function Dashboard() {
           className="btn-secondary text-sm px-4 py-2"
         >
           <RefreshCw className={clsx('w-4 h-4', loading && 'animate-spin')} />
-          Refresh
+          {t('common.refresh')}
         </motion.button>
       </motion.div>
 
@@ -253,8 +255,8 @@ export default function Dashboard() {
             <div className="w-16 h-16 rounded-2xl bg-dark-800/50 flex items-center justify-center mb-4">
               <Activity className="w-8 h-8 text-dark-400" />
             </div>
-            <p className="text-sm text-dark-400 font-medium">No recent session data</p>
-            <p className="text-xs text-dark-400 mt-1">Start an analysis to see your scores</p>
+            <p className="text-sm text-dark-400 font-medium">{t('dashboard.noRecentSession')}</p>
+            <p className="text-xs text-dark-400 mt-1">{t('dashboard.startAnalysisHint')}</p>
           </div>
         )}
         {latestScores ? (
@@ -277,7 +279,7 @@ export default function Dashboard() {
             {[...Array(3)].map((_, i) => (
               <div key={i} className="glass-card-premium p-6 flex flex-col items-center justify-center text-center">
                 <Activity className="w-8 h-8 text-dark-400 mb-2" />
-                <p className="text-xs text-dark-400">No data available</p>
+                <p className="text-xs text-dark-400">{t('dashboard.noData')}</p>
               </div>
             ))}
           </div>
@@ -290,13 +292,13 @@ export default function Dashboard() {
           data={trends}
           dataKey="avg_posture_score"
           color="#818cf8"
-          title="Posture Score Trends"
+          title={t('dashboard.chart.postureTrends')}
         />
         <AnalyticsChart
           data={trends}
           dataKey="avg_eye_blink_score"
           color="#34d399"
-          title="Blink Rate Trends"
+          title={t('dashboard.chart.blinkTrends')}
         />
       </motion.div>
 
@@ -306,7 +308,7 @@ export default function Dashboard() {
           <div className="w-8 h-8 rounded-xl bg-primary-500/10 flex items-center justify-center">
             <Calendar className="w-4 h-4 text-primary-400" />
           </div>
-          Recent Activity
+          {t('dashboard.recentActivity')}
         </h2>
         <ActivityTimeline sessions={sessions} />
       </motion.div>

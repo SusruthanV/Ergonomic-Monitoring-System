@@ -22,6 +22,13 @@ from database import (
     get_session,
 )
 from models.exercise_recommender import ExerciseRecommender
+from routes.assistant_locales_data import (
+    classify_localized,
+    get_localized_suggestions,
+    language_name as get_language_name,
+    localized_risk_label,
+)
+from routes.assistant_locales_replies import build_localized_reply
 from routes.auth import get_current_user
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
@@ -114,6 +121,7 @@ class ChatTurn(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+    language: str = Field("en", pattern=r"^(en|ml|hi)$")
 
 
 def _safe_json(value: Any) -> dict:
@@ -265,7 +273,7 @@ async def _gather_context(user: User, db: AsyncSession) -> dict:
     }
 
 
-def _context_text(user: User, ctx: dict) -> str:
+def _context_text(user: User, ctx: dict, language: str = "en") -> str:
     lines = [f"User name: {user.name}"]
     latest = ctx.get("latest")
     if latest:
@@ -291,7 +299,7 @@ def _context_text(user: User, ctx: dict) -> str:
         )
     if ctx.get("risk_scores"):
         risk_parts = ", ".join(
-            f"{RISK_LABELS.get(key, key)} {_fmt(val)}"
+            f"{localized_risk_label(language, key, RISK_LABELS.get(key, key)) if language != 'en' else RISK_LABELS.get(key, key)} {_fmt(val)}"
             for key, val in sorted(ctx["risk_scores"].items(), key=lambda item: -item[1])
         )
         lines.append(f"Latest disease risk scores (0-100, lower is better): {risk_parts}.")
@@ -323,7 +331,16 @@ def _context_text(user: User, ctx: dict) -> str:
     return "\n".join(lines)
 
 
-def _system_prompt(context_text: str) -> str:
+def _system_prompt(context_text: str, language: str = "en") -> str:
+    language_rule = ""
+    if language != "en":
+        lang_name = get_language_name(language)
+        language_rule = (
+            f"\n- LANGUAGE: You must write your entire reply in {lang_name} ({language}), "
+            "even if the user writes in another language. Do not reply in English. Keep app "
+            "page names such as Analysis, Consultation, Exercises, Reports, Compare as-is "
+            "where helpful."
+        )
     return (
         "You are ErgoGuard AI, an ergonomic health assistant inside the ErgoGuard app. "
         "Help the user understand their posture, eye-blink and disease-risk data, suggest "
@@ -337,13 +354,18 @@ def _system_prompt(context_text: str) -> str:
         "advise consulting a healthcare professional or emergency services.\n"
         "- Appointment requests in ErgoGuard are saved locally as pending until the provider "
         "confirms; never claim an appointment is confirmed.\n"
-        "- Do not invent measurements; rely on the context below and say when data is missing.\n\n"
+        "- Do not invent measurements; rely on the context below and say when data is missing."
+        f"{language_rule}\n\n"
         f"USER CONTEXT:\n{context_text}"
     )
 
 
-def _call_llm(message: str, history: list[ChatTurn], context_text: str) -> str:
-    messages: list[dict[str, str]] = [{"role": "system", "content": _system_prompt(context_text)}]
+def _call_llm(
+    message: str, history: list[ChatTurn], context_text: str, language: str = "en"
+) -> str:
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": _system_prompt(context_text, language)}
+    ]
     for turn in history[-10:]:
         messages.append({"role": turn.role, "content": turn.content[:4000]})
     messages.append({"role": "user", "content": message})
@@ -731,10 +753,16 @@ async def assistant_chat(
     reply: str | None = None
     provider = "builtin"
 
+    language = request.language
+
     if settings.AI_API_KEY:
         try:
             provider_reply = await asyncio.to_thread(
-                _call_llm, message, request.history, _context_text(user, ctx)
+                _call_llm,
+                message,
+                request.history,
+                _context_text(user, ctx, language),
+                language,
             )
             if provider_reply:
                 reply = provider_reply
@@ -744,11 +772,19 @@ async def assistant_chat(
             provider = "builtin"
 
     if reply:
-        suggestions = DEFAULT_SUGGESTIONS[:4]
+        suggestions = (
+            DEFAULT_SUGGESTIONS[:4]
+            if language == "en"
+            else get_localized_suggestions(language, "ai")
+        )
         intent = "ai"
-    else:
+    elif language == "en":
         reply, intent = _builtin_reply(message, user, ctx)
         suggestions = _suggestions_for(intent)
+    else:
+        intent = classify_localized(language, message) or _classify(message)
+        reply = build_localized_reply(language, intent, user.name or "", ctx)
+        suggestions = get_localized_suggestions(language, intent)
 
     return {
         "reply": reply,

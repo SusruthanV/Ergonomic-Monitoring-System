@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Exercise } from '../types';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface ExercisePlayerProps {
   exercise: Exercise;
@@ -23,6 +24,7 @@ interface ExercisePlayerProps {
 }
 
 export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProps) {
+  const { t } = useI18n();
   const [currentStep, setCurrentStep] = useState(0);
   const [timeLeft, setTimeLeft] = useState(exercise.steps[0]?.duration_seconds || 0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -104,7 +106,7 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
           <div>
             <h2 className="text-lg font-bold text-dark-50">{exercise.name}</h2>
             <p className="text-xs text-dark-400">
-              Step {currentStep + 1} of {totalSteps}
+              {t('exercises.player.stepOf', { current: currentStep + 1, total: totalSteps })}
             </p>
           </div>
           <button
@@ -126,8 +128,8 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
             />
           </div>
           <div className="flex justify-between mt-1.5 text-[10px] text-dark-400">
-            <span>{formatTime(totalTimeLeft)} remaining</span>
-            <span>{Math.round(progress)}% complete</span>
+            <span>{t('exercises.player.remaining', { time: formatTime(totalTimeLeft) })}</span>
+            <span>{t('exercises.player.percentComplete', { percent: Math.round(progress) })}</span>
           </div>
         </div>
 
@@ -137,13 +139,13 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2 text-xs text-dark-400">
                 <Video className="w-4 h-4 text-primary-400" />
-                <span>{exercise.video_title || 'Watch the demonstration'}</span>
+                <span>{exercise.video_title || t('exercises.player.watchDemo')}</span>
               </div>
               <button
                 onClick={() => setShowVideo(!showVideo)}
                 className="text-xs text-primary-400 hover:text-primary-300 transition-colors"
               >
-                {showVideo ? 'Hide' : 'Show'} Video
+                {showVideo ? t('exercises.player.hideVideo') : t('exercises.player.showVideo')}
               </button>
             </div>
             <AnimatePresence>
@@ -182,12 +184,12 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
                 <div className="w-20 h-20 rounded-full bg-secondary-500/10 flex items-center justify-center mx-auto mb-4 border border-secondary-500/20">
                   <CheckCircle className="w-10 h-10 text-secondary-400" />
                 </div>
-                <h3 className="text-xl font-bold text-dark-50 mb-2">Exercise Complete!</h3>
+                <h3 className="text-xl font-bold text-dark-50 mb-2">{t('exercises.player.completeTitle')}</h3>
                 <p className="text-sm text-dark-400 mb-1">
-                  You finished all {totalSteps} steps
+                  {t('exercises.player.completeSteps', { count: totalSteps })}
                 </p>
                 <p className="text-xs text-dark-400 mb-6">
-                  Estimated {exercise.calories_estimate} calories burned
+                  {t('exercises.player.caloriesBurned', { calories: exercise.calories_estimate })}
                 </p>
                 <div className="flex gap-3 justify-center">
                   <button
@@ -195,13 +197,13 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
                     className="btn-secondary"
                   >
                     <RotateCcw className="w-4 h-4" />
-                    Do Again
+                    {t('exercises.player.doAgain')}
                   </button>
                   <button
                     onClick={onClose}
                     className="btn-primary"
                   >
-                    Done
+                    {t('exercises.player.done')}
                   </button>
                 </div>
               </motion.div>
@@ -319,11 +321,11 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
         <div className="px-4 pb-4 flex justify-center gap-4 text-xs text-dark-400">
           <div className="flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
-            <span>{exercise.duration_minutes} min</span>
+            <span>{t('exercises.player.minutes', { minutes: exercise.duration_minutes })}</span>
           </div>
           <div className="flex items-center gap-1">
             <Flame className="w-3.5 h-3.5" />
-            <span>{exercise.calories_estimate} cal</span>
+            <span>{t('exercises.player.calories', { calories: exercise.calories_estimate })}</span>
           </div>
           {hasVideo && (
             <a
@@ -333,7 +335,7 @@ export default function ExercisePlayer({ exercise, onClose }: ExercisePlayerProp
               className="flex items-center gap-1 text-primary-400 hover:text-primary-300 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Watch on YouTube</span>
+              <span>{t('exercises.player.watchOnYouTube')}</span>
             </a>
           )}
         </div>

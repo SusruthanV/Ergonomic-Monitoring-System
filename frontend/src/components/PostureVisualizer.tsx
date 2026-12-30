@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface PostureVisualizerProps {
   angles: { neck: number; shoulder: number; spine: number };
@@ -36,6 +37,7 @@ function angleText(value: number): string {
 }
 
 export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
+  const { t } = useI18n();
   const neckRad = (angles.neck * Math.PI) / 180;
   const shoulderRad = (angles.shoulder * Math.PI) / 180;
   const spineRad = (angles.spine * Math.PI) / 180;
@@ -54,7 +56,7 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
 
   return (
     <div className="glass-card-premium flex flex-col items-center">
-      <h3 className="text-sm font-semibold text-dark-50 mb-4">Posture Visualization</h3>
+      <h3 className="text-sm font-semibold text-dark-50 mb-4">{t('analysis.postureVisualizer.title')}</h3>
       <svg viewBox="0 0 300 260" className="w-full max-w-[200px] h-auto">
         {/* Background grid */}
         <defs>
@@ -185,9 +187,9 @@ export default function PostureVisualizer({ angles }: PostureVisualizerProps) {
       {/* Angle badges */}
       <div className="flex gap-2 mt-4">
         {[
-          { label: 'Neck', value: angles.neck },
-          { label: 'Shoulder', value: angles.shoulder },
-          { label: 'Spine', value: angles.spine },
+          { label: t('analysis.postureVisualizer.neck'), value: angles.neck },
+          { label: t('analysis.postureVisualizer.shoulder'), value: angles.shoulder },
+          { label: t('analysis.postureVisualizer.spine'), value: angles.spine },
         ].map((a) => (
           <div
             key={a.label}

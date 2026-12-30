@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, Shield, Lightbulb, Activity } from 'lucide-react';
 import type { DiseaseRiskData } from '../types';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface DiseaseRiskCardProps {
   diseaseRisk: DiseaseRiskData | null;
@@ -15,11 +16,11 @@ function riskColor(value: number): string {
   return 'from-red-500 to-rose-400';
 }
 
-function riskLevel(value: number): { label: string; color: string } {
-  if (value < 25) return { label: 'Low', color: 'text-secondary-400' };
-  if (value < 50) return { label: 'Moderate', color: 'text-accent-400' };
-  if (value < 75) return { label: 'High', color: 'text-orange-400' };
-  return { label: 'Critical', color: 'text-red-400' };
+function riskLevel(value: number): { labelKey: string; color: string } {
+  if (value < 25) return { labelKey: 'cards.risk.low', color: 'text-secondary-400' };
+  if (value < 50) return { labelKey: 'cards.risk.moderate', color: 'text-accent-400' };
+  if (value < 75) return { labelKey: 'cards.risk.high', color: 'text-orange-400' };
+  return { labelKey: 'cards.risk.critical', color: 'text-red-400' };
 }
 
 function borderColor(value: number): string {
@@ -30,6 +31,7 @@ function borderColor(value: number): string {
 }
 
 export default function DiseaseRiskCard({ diseaseRisk, score }: DiseaseRiskCardProps) {
+  const { t } = useI18n();
   if (!diseaseRisk) {
     return (
       <div className="glass-card">
@@ -40,11 +42,11 @@ export default function DiseaseRiskCard({ diseaseRisk, score }: DiseaseRiskCardP
   }
 
   const risks = [
-    { label: 'Cervical Spondylosis', value: diseaseRisk.cervical_spondylosis, key: 'cervical' },
-    { label: 'Carpal Tunnel', value: diseaseRisk.carpal_tunnel, key: 'carpal' },
-    { label: 'Text Neck', value: diseaseRisk.text_neck, key: 'text_neck' },
-    { label: 'Scoliosis Risk', value: diseaseRisk.scoliosis_risk, key: 'scoliosis' },
-    { label: 'Lower Back Pain', value: diseaseRisk.lower_back_pain, key: 'lower_back' },
+    { labelKey: 'cards.diseaseRisk.cervical', value: diseaseRisk.cervical_spondylosis, key: 'cervical' },
+    { labelKey: 'cards.diseaseRisk.carpal', value: diseaseRisk.carpal_tunnel, key: 'carpal' },
+    { labelKey: 'cards.diseaseRisk.textNeck', value: diseaseRisk.text_neck, key: 'text_neck' },
+    { labelKey: 'cards.diseaseRisk.scoliosis', value: diseaseRisk.scoliosis_risk, key: 'scoliosis' },
+    { labelKey: 'cards.diseaseRisk.lowerBack', value: diseaseRisk.lower_back_pain, key: 'lower_back' },
   ];
 
   const overall = diseaseRisk.overall_risk_score;
@@ -62,8 +64,8 @@ export default function DiseaseRiskCard({ diseaseRisk, score }: DiseaseRiskCardP
             <Shield className="w-5 h-5 text-primary-400" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-dark-50">Disease Risk</h3>
-            <p className="text-xs text-dark-400">Risk assessment</p>
+            <h3 className="text-sm font-semibold text-dark-50">{t('cards.diseaseRisk.title')}</h3>
+            <p className="text-xs text-dark-400">{t('cards.diseaseRisk.subtitle')}</p>
           </div>
         </div>
         <div className="text-right">
@@ -80,7 +82,7 @@ export default function DiseaseRiskCard({ diseaseRisk, score }: DiseaseRiskCardP
       </div>
 
       <div className="flex items-center justify-between mb-4 px-3 py-2 rounded-lg bg-dark-800/50">
-        <span className="text-xs text-dark-400">Overall Risk</span>
+        <span className="text-xs text-dark-400">{t('cards.diseaseRisk.overallRisk')}</span>
         <div className="flex items-center gap-2">
           <motion.span
             key={overall}
@@ -91,7 +93,7 @@ export default function DiseaseRiskCard({ diseaseRisk, score }: DiseaseRiskCardP
             {overall.toFixed(0)}%
           </motion.span>
           <span className={clsx('text-xs font-medium px-2 py-0.5 rounded-full bg-dark-800', level.color)}>
-            {level.label}
+            {t(level.labelKey)}
           </span>
         </div>
       </div>
@@ -102,7 +104,7 @@ export default function DiseaseRiskCard({ diseaseRisk, score }: DiseaseRiskCardP
           return (
             <div key={risk.key}>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-dark-400">{risk.label}</span>
+                <span className="text-xs text-dark-400">{t(risk.labelKey)}</span>
                 <span className="text-xs font-medium text-dark-300">{pct.toFixed(0)}%</span>
               </div>
               <div className="h-1.5 bg-dark-800 rounded-full overflow-hidden">
@@ -122,7 +124,7 @@ export default function DiseaseRiskCard({ diseaseRisk, score }: DiseaseRiskCardP
         <div className="glass rounded-xl p-3">
           <div className="flex items-center gap-1.5 mb-2">
             <Lightbulb className="w-3.5 h-3.5 text-accent-400" />
-            <span className="text-xs font-medium text-accent-300">Recommendations</span>
+            <span className="text-xs font-medium text-accent-300">{t('cards.recommendations')}</span>
           </div>
           <ul className="space-y-1.5">
             {diseaseRisk.recommendations.map((rec, i) => (

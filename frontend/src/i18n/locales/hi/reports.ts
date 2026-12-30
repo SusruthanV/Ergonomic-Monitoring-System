@@ -1,0 +1,26 @@
+﻿const dict: Record<string, string> = {
+  'reports.title': 'रिपोर्टें',
+  'reports.subtitle': 'किसी भी समय अवधि के लिए PDF रिपोर्ट बनाएँ',
+  'reports.reportDownloaded': 'रिपोर्ट डाउनलोड हो गई',
+  'reports.generateFailed': 'रिपोर्ट बनाने में विफल',
+  'reports.pdfReport': 'PDF रिपोर्ट',
+  'reports.period.1h': 'पिछला 1 घंटा',
+  'reports.period.6h': 'पिछले 6 घंटे',
+  'reports.period.12h': 'पिछले 12 घंटे',
+  'reports.period.1d': 'पिछला 1 दिन',
+  'reports.period.3d': 'पिछले 3 दिन',
+  'reports.period.7d': 'पिछले 7 दिन',
+  'reports.period.14d': 'पिछले 14 दिन',
+  'reports.period.1m': 'पिछला 1 महीना',
+  'reports.period.3m': 'पिछले 3 महीने',
+  'reports.period.6m': 'पिछले 6 महीने',
+  'reports.period.1y': 'पिछला 1 वर्ष',
+  'reports.period.all': 'सभी समय',
+  'reports.category.quick': 'त्वरित',
+  'reports.category.daily': 'दैनिक',
+  'reports.category.weekly': 'साप्ताहिक',
+  'reports.category.monthly': 'मासिक',
+  'reports.category.yearly': 'वार्षिक',
+};
+
+export default dict;

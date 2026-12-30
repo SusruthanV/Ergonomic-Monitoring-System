@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Clock, Award, ArrowRight, Trash2 } from 'lucide-react';
 import type { SessionSummary } from '../types';
 import { toIST, formatISTDateOnly, formatISTTimeOnly } from '../utils/dates';
+import { useI18n } from '../i18n';
 import clsx from 'clsx';
 
 interface ActivityTimelineProps {
@@ -10,14 +11,14 @@ interface ActivityTimelineProps {
   onDeleteSession?: (id: number) => void;
 }
 
-function formatDate(dateStr: string): string {
+function formatDate(dateStr: string, t: (key: string) => string): string {
   try {
     const date = toIST(dateStr);
     const now = new Date();
     const diff = now.getTime() - date.getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    if (days === 0) return 'Today';
-    if (days === 1) return 'Yesterday';
+    if (days === 0) return t('analysis.timeline.today');
+    if (days === 1) return t('analysis.timeline.yesterday');
     return formatISTDateOnly(dateStr);
   } catch {
     return dateStr;
@@ -62,12 +63,13 @@ const item = {
 };
 
 export default function ActivityTimeline({ sessions, onSessionClick, onDeleteSession }: ActivityTimelineProps) {
+  const { t } = useI18n();
   if (!sessions || sessions.length === 0) {
     return (
       <div className="glass-card text-center py-8">
         <Clock className="w-12 h-12 text-dark-400 mx-auto mb-3" />
-        <p className="text-sm text-dark-400">No sessions recorded yet</p>
-        <p className="text-xs text-dark-400 mt-1">Start an analysis to see your history here</p>
+        <p className="text-sm text-dark-400">{t('analysis.timeline.emptyTitle')}</p>
+        <p className="text-xs text-dark-400 mt-1">{t('analysis.timeline.emptyHint')}</p>
       </div>
     );
   }
@@ -98,7 +100,7 @@ export default function ActivityTimeline({ sessions, onSessionClick, onDeleteSes
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-dark-50">
-                    {formatDate(session.created_at)}
+                    {formatDate(session.created_at, t)}
                   </span>
                   <span className="text-[10px] text-dark-400">
                     {formatTime(session.created_at)}
@@ -108,13 +110,13 @@ export default function ActivityTimeline({ sessions, onSessionClick, onDeleteSes
                   <div className="flex items-center gap-1">
                     <Clock className="w-3 h-3 text-dark-400" />
                     <span className="text-xs text-dark-400">
-                      {session.duration_minutes.toFixed(1)} min
+                      {session.duration_minutes.toFixed(1)} {t('common.minutes')}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
                     <div className={clsx('w-1.5 h-1.5 rounded-full', scoreColor(session.overall_score))} />
                     <span className="text-xs font-medium text-dark-50">
-                      Score: {session.overall_score.toFixed(0)}
+                      {t('analysis.timeline.score', { score: session.overall_score.toFixed(0) })}
                     </span>
                   </div>
                 </div>

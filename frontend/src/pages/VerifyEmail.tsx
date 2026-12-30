@@ -4,9 +4,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Mail, CheckCircle, RefreshCw, Brain, ArrowRight, Copy, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
+import { useI18n } from '../i18n';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 export default function VerifyEmail() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const email = searchParams.get('email') || '';
   const otpParam = searchParams.get('otp') || '';
@@ -49,16 +52,16 @@ export default function VerifyEmail() {
   const handleVerify = async () => {
     const code = otp.join('');
     if (code.length !== 6) {
-      toast.error('Please enter the full 6-digit code');
+      toast.error(t('auth.verify.enterFullCode'));
       return;
     }
     setLoading(true);
     try {
       await api.verifyOtp(email, code);
-      toast.success('Email verified successfully! You can now sign in.');
+      toast.success(t('auth.verify.success'));
       navigate('/login');
     } catch (err: any) {
-      toast.error(err.message || 'Verification failed');
+      toast.error(err.message || t('auth.verify.failed'));
     } finally {
       setLoading(false);
     }
@@ -71,12 +74,12 @@ export default function VerifyEmail() {
       const res = await api.resendOtp(email);
       if (res.otp) {
         setFallbackOtp(res.otp);
-        toast('Email delivery failed - OTP shown below', { icon: '📋', duration: 10000 });
+        toast(t('auth.emailFailedToast'), { icon: '📋', duration: 10000 });
       } else {
-        toast.success('New OTP sent to your email');
+        toast.success(t('auth.verify.newOtpSent'));
       }
     } catch (err: any) {
-      toast.error(err.message || 'Failed to resend OTP');
+      toast.error(err.message || t('auth.verify.resendFailed'));
     } finally {
       setResending(false);
     }
@@ -92,6 +95,7 @@ export default function VerifyEmail() {
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
+      <LanguageSwitcher className="absolute top-4 right-4 z-20" />
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-[10%] left-[20%] w-[300px] h-[300px] rounded-full bg-secondary-500/[0.05] blur-[80px] animate-aurora" />
         <div className="absolute bottom-[10%] right-[15%] w-[250px] h-[250px] rounded-full bg-primary-500/[0.04] blur-[80px] animate-aurora" style={{ animationDelay: '-4s' }} />
@@ -108,9 +112,9 @@ export default function VerifyEmail() {
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-secondary-400 to-teal-500 flex items-center justify-center mx-auto mb-5 shadow-xl shadow-secondary-500/25">
             <Mail className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-dark-50 mb-2">Verify your email</h1>
+          <h1 className="text-3xl font-bold text-dark-50 mb-2">{t('auth.verify.title')}</h1>
           <p className="text-sm text-dark-400">
-            We sent a 6-digit code to{' '}
+            {t('auth.verify.sentTo')}{' '}
             <span className="text-primary-400 font-semibold">{email}</span>
           </p>
         </div>
@@ -142,7 +146,7 @@ export default function VerifyEmail() {
             ) : (
               <>
                 <CheckCircle className="w-4 h-4" />
-                Verify Email
+                {t('auth.verify.verifyButton')}
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -155,12 +159,12 @@ export default function VerifyEmail() {
               className="inline-flex items-center gap-1.5 text-sm text-dark-400 hover:text-primary-400 transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
-              {resending ? 'Sending...' : 'Resend code'}
+              {resending ? t('auth.verify.sending') : t('auth.verify.resendCode')}
             </button>
           </div>
 
           <p className="text-center text-xs text-dark-400 mt-4">
-            The code expires in 10 minutes. Check your spam folder if you don't see it.
+            {t('auth.verify.expiryNote')}
           </p>
         </div>
 
@@ -170,14 +174,14 @@ export default function VerifyEmail() {
             animate={{ opacity: 1, y: 0 }}
             className="mt-4 p-4 rounded-xl bg-amber-500/[0.08] border border-amber-500/20 text-center"
           >
-            <p className="text-xs text-amber-400 mb-2 font-medium">Email delivery failed. Your code:</p>
+            <p className="text-xs text-amber-400 mb-2 font-medium">{t('auth.verify.emailFailedLabel')}</p>
             <div className="flex items-center justify-center gap-3">
               <span className="text-xl font-bold text-amber-300 font-mono tracking-[6px]">{fallbackOtp}</span>
-              <button onClick={copyOtp} className="p-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 transition-colors">
+              <button onClick={copyOtp} aria-label={t('common.copy')} className="p-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 transition-colors">
                 {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
               </button>
             </div>
-            <p className="text-[10px] text-amber-500/60 mt-1.5">Also check the backend terminal logs</p>
+            <p className="text-[10px] text-amber-500/60 mt-1.5">{t('auth.backendLogs')}</p>
           </motion.div>
         )}
       </motion.div>

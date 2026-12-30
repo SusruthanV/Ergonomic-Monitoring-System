@@ -18,8 +18,11 @@ import {
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { useStore } from '../store/useStore';
+import { useI18n } from '../i18n';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 export default function Settings() {
+  const { t } = useI18n();
   const lastThemeClick = useRef<number>(0);
   const firstClickTheme = useRef<'dark' | 'light' | null>(null);
   const theme = useStore((s) => s.theme);
@@ -45,7 +48,7 @@ export default function Settings() {
   const markUnsaved = () => setSaved(false);
 
   const handleSave = () => {
-    toast.success('Settings saved successfully');
+    toast.success(t('settings.savedToast'));
     setSaved(true);
   };
 
@@ -62,7 +65,7 @@ export default function Settings() {
     setSoundEnabled(true);
     setVolume(0.5);
     setConfirmReset(false);
-    toast.success('Settings reset to defaults');
+    toast.success(t('settings.resetToast'));
     setSaved(true);
   };
 
@@ -70,19 +73,19 @@ export default function Settings() {
     {
       id: 'camera',
       icon: Camera,
-      title: 'Camera Settings',
-      description: 'Configure your camera input device',
+      title: t('settings.camera.title'),
+      description: t('settings.camera.description'),
       content: (
         <div className="space-y-3">
           <div>
-            <label className="text-xs text-dark-400 mb-1.5 block font-medium">Camera Device</label>
+            <label className="text-xs text-dark-400 mb-1.5 block font-medium">{t('settings.camera.device')}</label>
             <select
               value={cameraDevice}
               onChange={(e) => { setCameraDevice(e.target.value); markUnsaved(); }}
               className="input-premium appearance-none cursor-pointer"
             >
-              <option value="default">Default Camera</option>
-              <option value="external">External Camera</option>
+              <option value="default">{t('settings.camera.default')}</option>
+              <option value="external">{t('settings.camera.external')}</option>
             </select>
           </div>
         </div>
@@ -91,13 +94,13 @@ export default function Settings() {
     {
       id: 'analysis',
       icon: Sliders,
-      title: 'Analysis Settings',
-      description: 'Configure analysis parameters',
+      title: t('settings.analysis.title'),
+      description: t('settings.analysis.description'),
       content: (
         <div className="space-y-4">
           <div>
             <label className="text-xs text-dark-400 mb-1.5 block font-medium">
-              Analysis Interval: {(analysisInterval / 1000).toFixed(1)}s
+              {t('settings.analysis.interval', { seconds: (analysisInterval / 1000).toFixed(1) })}
             </label>
             <input
               type="range"
@@ -119,24 +122,24 @@ export default function Settings() {
     {
       id: 'posture',
       icon: RefreshCw,
-      title: 'Posture Thresholds',
-      description: 'Set angle thresholds for posture alerts',
+      title: t('settings.posture.title'),
+      description: t('settings.posture.description'),
       content: (
         <div className="space-y-4">
           {[
-            { label: 'Neck Angle Threshold', value: neckThreshold, set: setNeckThreshold, max: 45 },
-            { label: 'Shoulder Angle Threshold', value: shoulderThreshold, set: setShoulderThreshold, max: 45 },
-            { label: 'Spine Angle Threshold', value: spineThreshold, set: setSpineThreshold, max: 45 },
-          ].map((t) => (
-            <div key={t.label}>
-              <label className="text-xs text-dark-400 mb-1.5 block font-medium">{t.label}: {t.value}°</label>
+            { labelKey: 'settings.posture.neck', value: neckThreshold, set: setNeckThreshold, max: 45 },
+            { labelKey: 'settings.posture.shoulder', value: shoulderThreshold, set: setShoulderThreshold, max: 45 },
+            { labelKey: 'settings.posture.spine', value: spineThreshold, set: setSpineThreshold, max: 45 },
+          ].map((threshold) => (
+            <div key={threshold.labelKey}>
+              <label className="text-xs text-dark-400 mb-1.5 block font-medium">{t(threshold.labelKey)}: {threshold.value}°</label>
               <input
                 type="range"
                 min={5}
-                max={t.max}
+                max={threshold.max}
                 step={1}
-                value={t.value}
-                onChange={(e) => { t.set(Number(e.target.value)); markUnsaved(); }}
+                value={threshold.value}
+                onChange={(e) => { threshold.set(Number(e.target.value)); markUnsaved(); }}
                 className="w-full accent-primary-500"
               />
             </div>
@@ -147,16 +150,17 @@ export default function Settings() {
     {
       id: 'notifications',
       icon: Bell,
-      title: 'Notifications',
-      description: 'Control alert preferences',
+      title: t('settings.notifications.title'),
+      description: t('settings.notifications.description'),
       content: (
         <div className="space-y-3">
           <label className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.04] cursor-pointer hover:bg-white/[0.04] transition-all">
             <div>
-              <span className="text-sm text-dark-50 font-medium">Push Notifications</span>
-              <p className="text-xs text-dark-400 mt-0.5">Receive alerts for poor posture</p>
+              <span className="text-sm text-dark-50 font-medium">{t('settings.notifications.pushTitle')}</span>
+              <p className="text-xs text-dark-400 mt-0.5">{t('settings.notifications.pushDescription')}</p>
             </div>
             <button
+              aria-label={t('settings.notifications.pushTitle')}
               onClick={() => { setNotifications(!notifications); markUnsaved(); }}
               className={clsx(
                 'w-11 h-6 rounded-full transition-all duration-300 relative',
@@ -177,16 +181,17 @@ export default function Settings() {
     {
       id: 'sound',
       icon: Volume2,
-      title: 'Sound Feedback',
-      description: 'Configure audio alerts for posture and blink reminders',
+      title: t('settings.sound.title'),
+      description: t('settings.sound.description'),
       content: (
         <div className="space-y-4">
           <label className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.04] cursor-pointer hover:bg-white/[0.04] transition-all">
             <div>
-              <span className="text-sm text-dark-50 font-medium">Sound Alerts</span>
-              <p className="text-xs text-dark-400 mt-0.5">Play audio when scores drop below thresholds</p>
+              <span className="text-sm text-dark-50 font-medium">{t('settings.sound.alertsTitle')}</span>
+              <p className="text-xs text-dark-400 mt-0.5">{t('settings.sound.alertsDescription')}</p>
             </div>
             <button
+              aria-label={t('settings.sound.alertsTitle')}
               onClick={() => { setSoundEnabled(!soundEnabled); markUnsaved(); }}
               className={clsx(
                 'w-11 h-6 rounded-full transition-all duration-300 relative',
@@ -204,7 +209,7 @@ export default function Settings() {
           {soundEnabled && (
             <>
               <div>
-                <label className="text-xs text-dark-400 mb-1.5 block font-medium">Volume: {Math.round(volume * 100)}%</label>
+                <label className="text-xs text-dark-400 mb-1.5 block font-medium">{t('settings.sound.volume', { percent: Math.round(volume * 100) })}</label>
                 <input
                   type="range"
                   min={0}
@@ -215,8 +220,8 @@ export default function Settings() {
                   className="w-full accent-primary-500"
                 />
                 <div className="flex justify-between text-[10px] text-dark-400 mt-1">
-                  <span>Mute</span>
-                  <span>Max</span>
+                  <span>{t('settings.sound.mute')}</span>
+                  <span>{t('settings.sound.max')}</span>
                 </div>
               </div>
               <button
@@ -237,7 +242,7 @@ export default function Settings() {
                 className="w-full px-4 py-2.5 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-400 text-sm font-medium hover:bg-primary-500/20 transition-all flex items-center justify-center gap-2"
               >
                 <VolumeX className="w-4 h-4" />
-                Test Sound
+                {t('settings.sound.test')}
               </button>
             </>
           )}
@@ -247,12 +252,12 @@ export default function Settings() {
     {
       id: 'data',
       icon: Database,
-      title: 'Data & Storage',
-      description: 'Manage data retention and storage',
+      title: t('settings.data.title'),
+      description: t('settings.data.description'),
       content: (
         <div className="space-y-4">
           <div>
-            <label className="text-xs text-dark-400 mb-1.5 block font-medium">Data Retention Period: {dataRetention} days</label>
+            <label className="text-xs text-dark-400 mb-1.5 block font-medium">{t('settings.data.retention', { days: dataRetention })}</label>
             <input
               type="range"
               min={7}
@@ -263,8 +268,8 @@ export default function Settings() {
               className="w-full accent-primary-500"
             />
             <div className="flex justify-between text-[10px] text-dark-400 mt-1">
-              <span>7 days</span>
-              <span>365 days</span>
+              <span>{t('settings.data.days7')}</span>
+              <span>{t('settings.data.days365')}</span>
             </div>
           </div>
           <button
@@ -272,7 +277,7 @@ export default function Settings() {
             className="w-full px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-medium hover:bg-red-500/20 transition-all flex items-center justify-center gap-2"
           >
             <Trash2 className="w-4 h-4" />
-            Reset All Data
+            {t('settings.data.resetAll')}
           </button>
         </div>
       ),
@@ -280,26 +285,26 @@ export default function Settings() {
     {
       id: 'theme',
       icon: theme === 'dark' ? Moon : Sun,
-      title: 'Appearance',
-      description: 'Customize the interface theme',
+      title: t('settings.appearance.title'),
+      description: t('settings.appearance.description'),
       content: (
         <div className="flex gap-3">
           {[
-            { mode: 'dark' as const, label: 'Dark', icon: Moon },
-            { mode: 'light' as const, label: 'Light', icon: Sun },
-          ].map((t, index) => (
+            { mode: 'dark' as const, labelKey: 'settings.appearance.dark', icon: Moon },
+            { mode: 'light' as const, labelKey: 'settings.appearance.light', icon: Sun },
+          ].map((option, index) => (
             <button
-              key={t.mode}
-              onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (e.nativeEvent && e.nativeEvent.detail === 0) return; const now = Date.now(); if (now - lastThemeClick.current < 300) return; if (firstClickTheme.current && firstClickTheme.current !== t.mode) return; firstClickTheme.current = t.mode; lastThemeClick.current = now; setTheme(t.mode); markUnsaved(); }}
+              key={option.mode}
+              onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (e.nativeEvent && e.nativeEvent.detail === 0) return; const now = Date.now(); if (now - lastThemeClick.current < 300) return; if (firstClickTheme.current && firstClickTheme.current !== option.mode) return; firstClickTheme.current = option.mode; lastThemeClick.current = now; setTheme(option.mode); markUnsaved(); }}
               className={clsx(
                 'flex-1 p-4 rounded-xl flex flex-col items-center gap-2 transition-all duration-300 relative z-10',
-                theme === t.mode
+                theme === option.mode
                   ? 'bg-primary-500/10 border border-primary-500/30 text-primary-400 shadow-lg shadow-primary-500/10'
                   : 'bg-white/[0.02] border border-white/[0.04] text-dark-400 hover:text-dark-50 hover:bg-white/[0.04]'
               )}
             >
-              <t.icon className="w-6 h-6" />
-              <span className="text-sm font-medium">{t.label}</span>
+              <option.icon className="w-6 h-6" />
+              <span className="text-sm font-medium">{t(option.labelKey)}</span>
             </button>
           ))}
         </div>
@@ -309,12 +314,15 @@ export default function Settings() {
 
   return (
     <div className="min-h-full max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
-          <SettingsIcon className="w-6 h-6 text-primary-400" />
-          Settings
-        </h1>
-        <p className="text-sm text-dark-400 mt-1">Configure your ergonomic monitoring preferences</p>
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
+            <SettingsIcon className="w-6 h-6 text-primary-400" />
+            {t('settings.title')}
+          </h1>
+          <p className="text-sm text-dark-400 mt-1">{t('settings.subtitle')}</p>
+        </div>
+        <LanguageSwitcher className="mt-1" />
       </div>
 
       <div className="space-y-4 mb-8">
@@ -342,7 +350,7 @@ export default function Settings() {
 
       <div className="flex items-center justify-end gap-3 pb-8">
         <button
-          onClick={() => { setSaved(true); toast('Changes discarded'); }}
+          onClick={() => { setSaved(true); toast(t('settings.discardedToast')); }}
           disabled={saved}
           className={clsx(
             'btn-secondary px-6 py-2.5',
@@ -350,7 +358,7 @@ export default function Settings() {
           )}
         >
           <X className="w-4 h-4" />
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           onClick={handleSave}
@@ -362,7 +370,7 @@ export default function Settings() {
           )}
         >
           <Save className="w-4 h-4" />
-          Save Changes
+          {t('settings.saveChanges')}
         </button>
       </div>
 
@@ -384,24 +392,24 @@ export default function Settings() {
                 <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
                   <Trash2 className="w-5 h-5 text-red-400" />
                 </div>
-                <h3 className="text-lg font-semibold text-dark-50">Reset All Data?</h3>
+                <h3 className="text-lg font-semibold text-dark-50">{t('settings.resetConfirmTitle')}</h3>
               </div>
               <p className="text-sm text-dark-300 mb-6">
-                This will permanently delete all your analysis sessions, trends, and stored data. This action cannot be undone.
+                {t('settings.resetConfirmDescription')}
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setConfirmReset(false)}
                   className="flex-1 btn-secondary py-2.5"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   onClick={handleReset}
                   className="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-sm font-medium transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-red-500/25"
                 >
                   <Trash2 className="w-4 h-4" />
-                  Reset All
+                  {t('settings.resetConfirmButton')}
                 </button>
               </div>
             </motion.div>

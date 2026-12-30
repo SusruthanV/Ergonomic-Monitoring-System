@@ -12,20 +12,21 @@ import {
   UserRound,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { useI18n } from '../i18n';
 import type { Appointment, CarePlace } from '../types';
 
 const REASONS = [
-  'Posture Consultation',
-  'Neck or Back Pain',
-  'Eye Strain',
-  'Ergonomic Assessment',
-  'Other',
+  { value: 'Posture Consultation', labelKey: 'consultation.reason.posture' },
+  { value: 'Neck or Back Pain', labelKey: 'consultation.reason.neckBack' },
+  { value: 'Eye Strain', labelKey: 'consultation.reason.eyeStrain' },
+  { value: 'Ergonomic Assessment', labelKey: 'consultation.reason.ergonomic' },
+  { value: 'Other', labelKey: 'consultation.reason.other' },
 ];
 
-const KIND_META: Record<string, { label: string; icon: typeof Building2 }> = {
-  hospital: { label: 'Hospital', icon: Building2 },
-  clinic: { label: 'Clinic', icon: Stethoscope },
-  doctor: { label: 'Doctor', icon: UserRound },
+const KIND_META: Record<string, { icon: typeof Building2 }> = {
+  hospital: { icon: Building2 },
+  clinic: { icon: Stethoscope },
+  doctor: { icon: UserRound },
 };
 
 function toLocalISO(value: Date): string {
@@ -42,12 +43,13 @@ interface AppointmentModalProps {
 }
 
 export default function AppointmentModal({ place, onClose, onCreated }: AppointmentModalProps) {
+  const { t } = useI18n();
   const today = toLocalISO(new Date());
   const [date, setDate] = useState(() =>
     toLocalISO(new Date(Date.now() + 24 * 60 * 60 * 1000))
   );
   const [time, setTime] = useState('10:00');
-  const [reason, setReason] = useState(REASONS[0]);
+  const [reason, setReason] = useState(REASONS[0].value);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,15 +70,15 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
     e.preventDefault();
     setError(null);
     if (!date) {
-      setError('Please choose a date for your visit.');
+      setError(t('consultation.modal.validation.date'));
       return;
     }
     if (date < today) {
-      setError('Please choose today or a future date.');
+      setError(t('consultation.modal.validation.datePast'));
       return;
     }
     if (!time) {
-      setError('Please choose a time for your visit.');
+      setError(t('consultation.modal.validation.time'));
       return;
     }
     setSubmitting(true);
@@ -97,17 +99,22 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
       if (res?.appointment) {
         onCreated(res.appointment as Appointment);
       } else {
-        setError('Unexpected response from the server. Please try again.');
+        setError(t('consultation.modal.errors.unexpected'));
       }
     } catch (err: any) {
-      setError(err?.message || 'Unable to submit appointment request.');
+      setError(err?.message || t('consultation.modal.errors.submitFailed'));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const kindMeta = KIND_META[place.kind] || KIND_META.clinic;
+  const kind = KIND_META[place.kind] ? place.kind : 'clinic';
+  const kindMeta = KIND_META[kind];
   const KindIcon = kindMeta.icon;
+  const distanceLabel =
+    place.distance_km < 1
+      ? t('consultation.distance.m', { value: Math.round(place.distance_km * 1000) })
+      : t('consultation.distance.km', { value: place.distance_km.toFixed(1) });
 
   return (
     <motion.div
@@ -118,7 +125,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
       className="fixed inset-0 z-[110] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={`Request appointment at ${place.name}`}
+      aria-label={t('consultation.modal.ariaLabel', { name: place.name })}
     >
       <div
         className="absolute inset-0 bg-dark-950/70 backdrop-blur-sm"
@@ -141,15 +148,17 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] uppercase tracking-wider text-primary-300 font-semibold">
-              Request Appointment
+              {t('consultation.modal.eyebrow')}
             </p>
             <h2 className="text-base font-bold text-dark-50 leading-snug break-words">
               {place.name}
             </h2>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px] text-dark-400">
-              <span>{kindMeta.label}</span>
+              <span>{t(`consultation.kind.${kind}`)}</span>
               <span>·</span>
-              <span>{place.distance_km < 1 ? `${Math.round(place.distance_km * 1000)} m` : `${place.distance_km.toFixed(1)} km`} away</span>
+              <span>
+                {distanceLabel} {t('consultation.away')}
+              </span>
               {place.address && (
                 <>
                   <span>·</span>
@@ -166,7 +175,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
             onClick={onClose}
             disabled={submitting}
             className="btn-icon p-1.5 rounded-lg flex-shrink-0"
-            aria-label="Close appointment dialog"
+            aria-label={t('consultation.modal.closeAria')}
           >
             <X className="w-4 h-4 text-dark-400" />
           </button>
@@ -178,7 +187,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="appointment-date" className="label-premium">
-                  Preferred date
+                  {t('consultation.modal.preferredDate')}
                 </label>
                 <input
                   id="appointment-date"
@@ -194,7 +203,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
               </div>
               <div>
                 <label htmlFor="appointment-time" className="label-premium">
-                  Preferred time
+                  {t('consultation.modal.preferredTime')}
                 </label>
                 <input
                   id="appointment-time"
@@ -211,7 +220,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
 
             <div>
               <label htmlFor="appointment-reason" className="label-premium">
-                Reason for visit
+                {t('consultation.modal.reasonLabel')}
               </label>
               <select
                 id="appointment-reason"
@@ -221,8 +230,8 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
                 disabled={submitting}
               >
                 {REASONS.map((item) => (
-                  <option key={item} value={item} className="bg-dark-900 text-dark-100">
-                    {item}
+                  <option key={item.value} value={item.value} className="bg-dark-900 text-dark-100">
+                    {t(item.labelKey)}
                   </option>
                 ))}
               </select>
@@ -230,7 +239,10 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
 
             <div>
               <label htmlFor="appointment-notes" className="label-premium">
-                Additional notes <span className="normal-case font-normal text-dark-500">(optional)</span>
+                {t('consultation.modal.notesLabel')}{' '}
+                <span className="normal-case font-normal text-dark-500">
+                  {t('consultation.modal.optional')}
+                </span>
               </label>
               <textarea
                 id="appointment-notes"
@@ -238,7 +250,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
                 onChange={(e) => setNotes(e.target.value)}
                 maxLength={1000}
                 rows={3}
-                placeholder="Briefly describe your symptoms or any preferred doctor / slot..."
+                placeholder={t('consultation.modal.notesPlaceholder')}
                 className="input-premium resize-y min-h-[80px]"
                 disabled={submitting}
               />
@@ -257,8 +269,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
 
             <p className="text-[11px] text-dark-400 flex items-start gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-              This sends a request to ErgoGuard and saves it under My Appointments. It does not
-              automatically confirm a slot with the provider — please call them to confirm.
+              {t('consultation.modal.disclaimer')}
             </p>
           </div>
 
@@ -269,7 +280,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
               disabled={submitting}
               className="btn-secondary flex-1 py-2.5 text-sm"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -281,7 +292,7 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
               ) : (
                 <CalendarPlus className="w-4 h-4" />
               )}
-              {submitting ? 'Submitting...' : 'Request Appointment'}
+              {submitting ? t('consultation.modal.submitting') : t('consultation.modal.submit')}
             </button>
           </div>
         </form>

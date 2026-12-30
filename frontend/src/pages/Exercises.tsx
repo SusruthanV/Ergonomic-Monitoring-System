@@ -13,18 +13,20 @@ import ExerciseCard from '../components/ExerciseCard';
 import ExercisePlayer from '../components/ExercisePlayer';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
-const CATEGORY_LABELS: Record<string, string> = {
-  neck: 'Neck',
-  shoulder: 'Shoulders',
-  wrist: 'Wrists & Hands',
-  back: 'Back',
-  eye: 'Eyes',
-  posture: 'Posture',
-  general: 'General',
+const CATEGORY_KEYS: Record<string, string> = {
+  neck: 'exercises.category.neck',
+  shoulder: 'exercises.category.shoulder',
+  wrist: 'exercises.category.wrist',
+  back: 'exercises.category.back',
+  eye: 'exercises.category.eye',
+  posture: 'exercises.category.posture',
+  general: 'exercises.category.general',
 };
 
 export default function Exercises() {
+  const { t } = useI18n();
   const [recommendations, setRecommendations] = useState<Exercise[]>([]);
   const [allExercises, setAllExercises] = useState<Exercise[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -44,7 +46,7 @@ export default function Exercises() {
       setAllExercises(allData?.exercises || []);
       setCategories(allData?.categories || []);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to load exercises');
+      toast.error(err?.message || t('exercises.error.load'));
     } finally {
       setLoading(false);
     }
@@ -84,10 +86,10 @@ export default function Exercises() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <Dumbbell className="w-6 h-6 text-primary-400" />
-          Exercise Recommendations
+          {t('exercises.title')}
         </h1>
         <p className="text-sm text-dark-400 mt-1">
-          Personalized exercises based on your ergonomic analysis
+          {t('exercises.subtitle')}
         </p>
       </div>
 
@@ -103,7 +105,7 @@ export default function Exercises() {
           )}
         >
           <Sparkles className="w-4 h-4" />
-          For You ({recommendations.length})
+          {t('exercises.tab.forYou', { count: recommendations.length })}
         </button>
         <button
           onClick={() => setActiveTab('all')}
@@ -115,7 +117,7 @@ export default function Exercises() {
           )}
         >
           <Filter className="w-4 h-4" />
-          All Exercises ({allExercises.length})
+          {t('exercises.tab.all', { count: allExercises.length })}
         </button>
       </div>
 
@@ -135,7 +137,7 @@ export default function Exercises() {
                 : 'glass text-dark-400 hover:text-dark-200'
             )}
           >
-            All
+            {t('common.all')}
           </button>
           {categories.map((cat) => (
             <button
@@ -148,7 +150,7 @@ export default function Exercises() {
                   : 'glass text-dark-400 hover:text-dark-200'
               )}
             >
-              {CATEGORY_LABELS[cat] || cat}
+              {CATEGORY_KEYS[cat] ? t(CATEGORY_KEYS[cat]) : cat}
             </button>
           ))}
         </motion.div>
@@ -166,11 +168,10 @@ export default function Exercises() {
           </div>
           <div>
             <p className="text-sm text-dark-200 font-medium">
-              Personalized for your needs
+              {t('exercises.info.personalizedTitle')}
             </p>
             <p className="text-xs text-dark-400 mt-0.5">
-              These exercises are tailored based on your recent posture analysis and risk scores.
-              Click any exercise to start a guided session.
+              {t('exercises.info.personalizedDescription')}
             </p>
           </div>
         </motion.div>
@@ -186,10 +187,9 @@ export default function Exercises() {
           <div className="w-16 h-16 rounded-2xl bg-dark-800/50 flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-8 h-8 text-dark-400" />
           </div>
-          <h3 className="text-lg font-semibold text-dark-50 mb-2">No data yet</h3>
+          <h3 className="text-lg font-semibold text-dark-50 mb-2">{t('exercises.empty.title')}</h3>
           <p className="text-sm text-dark-400 max-w-md mx-auto">
-            Complete an analysis session first. Your exercise recommendations will be
-            personalized based on your posture and health data.
+            {t('exercises.empty.description')}
           </p>
         </motion.div>
       )}

@@ -10,40 +10,42 @@ import {
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
+import { useI18n } from '../i18n';
 
 const PERIODS = [
-  { value: '1h', label: 'Last 1 Hour', icon: Clock, category: 'quick' },
-  { value: '6h', label: 'Last 6 Hours', icon: Clock, category: 'quick' },
-  { value: '12h', label: 'Last 12 Hours', icon: Clock, category: 'quick' },
-  { value: '1d', label: 'Last 1 Day', icon: Calendar, category: 'daily' },
-  { value: '3d', label: 'Last 3 Days', icon: Calendar, category: 'daily' },
-  { value: '7d', label: 'Last 7 Days', icon: Calendar, category: 'weekly' },
-  { value: '14d', label: 'Last 14 Days', icon: Calendar, category: 'weekly' },
-  { value: '1m', label: 'Last 1 Month', icon: Calendar, category: 'monthly' },
-  { value: '3m', label: 'Last 3 Months', icon: Calendar, category: 'monthly' },
-  { value: '6m', label: 'Last 6 Months', icon: Calendar, category: 'monthly' },
-  { value: '1y', label: 'Last 1 Year', icon: Calendar, category: 'yearly' },
-  { value: 'all', label: 'All Time', icon: Calendar, category: 'yearly' },
+  { value: '1h', labelKey: 'reports.period.1h', icon: Clock, category: 'quick' },
+  { value: '6h', labelKey: 'reports.period.6h', icon: Clock, category: 'quick' },
+  { value: '12h', labelKey: 'reports.period.12h', icon: Clock, category: 'quick' },
+  { value: '1d', labelKey: 'reports.period.1d', icon: Calendar, category: 'daily' },
+  { value: '3d', labelKey: 'reports.period.3d', icon: Calendar, category: 'daily' },
+  { value: '7d', labelKey: 'reports.period.7d', icon: Calendar, category: 'weekly' },
+  { value: '14d', labelKey: 'reports.period.14d', icon: Calendar, category: 'weekly' },
+  { value: '1m', labelKey: 'reports.period.1m', icon: Calendar, category: 'monthly' },
+  { value: '3m', labelKey: 'reports.period.3m', icon: Calendar, category: 'monthly' },
+  { value: '6m', labelKey: 'reports.period.6m', icon: Calendar, category: 'monthly' },
+  { value: '1y', labelKey: 'reports.period.1y', icon: Calendar, category: 'yearly' },
+  { value: 'all', labelKey: 'reports.period.all', icon: Calendar, category: 'yearly' },
 ];
 
 const CATEGORIES = [
-  { id: 'quick', label: 'Quick' },
-  { id: 'daily', label: 'Daily' },
-  { id: 'weekly', label: 'Weekly' },
-  { id: 'monthly', label: 'Monthly' },
-  { id: 'yearly', label: 'Yearly' },
+  { id: 'quick', labelKey: 'reports.category.quick' },
+  { id: 'daily', labelKey: 'reports.category.daily' },
+  { id: 'weekly', labelKey: 'reports.category.weekly' },
+  { id: 'monthly', labelKey: 'reports.category.monthly' },
+  { id: 'yearly', labelKey: 'reports.category.yearly' },
 ];
 
 export default function Reports() {
+  const { t } = useI18n();
   const [generating, setGenerating] = useState<string | null>(null);
 
   const handleDownload = async (period: string) => {
     setGenerating(period);
     try {
       await api.downloadReport(period);
-      toast.success('Report downloaded');
+      toast.success(t('reports.reportDownloaded'));
     } catch (err) {
-      toast.error('Failed to generate report');
+      toast.error(t('reports.generateFailed'));
     } finally {
       setGenerating(null);
     }
@@ -54,10 +56,10 @@ export default function Reports() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <FileText className="w-6 h-6 text-primary-400" />
-          Reports
+          {t('reports.title')}
         </h1>
         <p className="text-sm text-dark-400 mt-1">
-          Generate PDF reports for any time period
+          {t('reports.subtitle')}
         </p>
       </div>
 
@@ -73,7 +75,7 @@ export default function Reports() {
               transition={{ delay: catIdx * 0.1 }}
             >
               <h2 className="text-sm font-semibold text-dark-400 uppercase tracking-wider mb-3">
-                {cat.label}
+                {t(cat.labelKey)}
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {items.map((period) => (
@@ -96,8 +98,8 @@ export default function Reports() {
                         <Download className="w-4 h-4 text-dark-400 group-hover:text-primary-400 transition-colors opacity-0 group-hover:opacity-100" />
                       )}
                     </div>
-                    <p className="text-sm font-medium text-dark-50">{period.label}</p>
-                    <p className="text-xs text-dark-400 mt-1">PDF Report</p>
+                    <p className="text-sm font-medium text-dark-50">{t(period.labelKey)}</p>
+                    <p className="text-xs text-dark-400 mt-1">{t('reports.pdfReport')}</p>
                   </button>
                 ))}
               </div>

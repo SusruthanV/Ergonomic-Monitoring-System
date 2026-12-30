@@ -273,12 +273,13 @@ export const api = {
 
   async chatWithAssistant(
     message: string,
-    history: { role: string; content: string }[]
+    history: { role: string; content: string }[],
+    language: string = 'en'
   ): Promise<any> {
     const res = await fetch(`${API_BASE}/api/assistant/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({ message, history }),
+      body: JSON.stringify({ message, history, language }),
     });
     return handleResponse(res);
   },

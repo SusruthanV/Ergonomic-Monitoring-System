@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle, AlertCircle, Target } from 'lucide-react';
 import type { PostureData } from '../types';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface PostureScoreCardProps {
   posture: PostureData | null;
@@ -29,10 +30,10 @@ function scoreBgColor(score: number): string {
   return 'bg-green-500/10';
 }
 
-function angleLabel(value: number, good: boolean): string {
-  if (good) return 'Good';
-  if (value > 30) return 'Poor';
-  return 'Warning';
+function angleLabelKey(value: number, good: boolean): string {
+  if (good) return 'cards.status.good';
+  if (value > 30) return 'cards.status.poor';
+  return 'cards.status.warning';
 }
 
 function angleTextColor(value: number, good: boolean): string {
@@ -42,6 +43,7 @@ function angleTextColor(value: number, good: boolean): string {
 }
 
 export default function PostureScoreCard({ posture, score }: PostureScoreCardProps) {
+  const { t } = useI18n();
   if (!posture) {
     return (
       <div className="glass-card">
@@ -62,9 +64,9 @@ export default function PostureScoreCard({ posture, score }: PostureScoreCardPro
     : 'text-accent-400';
 
   const angles = [
-    { label: 'Neck Angle', value: posture.neck_angle, key: 'neck' },
-    { label: 'Shoulder Angle', value: posture.shoulder_angle, key: 'shoulder' },
-    { label: 'Spine Angle', value: posture.spine_angle, key: 'spine' },
+    { labelKey: 'cards.posture.neckAngle', value: posture.neck_angle, key: 'neck' },
+    { labelKey: 'cards.posture.shoulderAngle', value: posture.shoulder_angle, key: 'shoulder' },
+    { labelKey: 'cards.posture.spineAngle', value: posture.spine_angle, key: 'spine' },
   ];
 
   return (
@@ -79,8 +81,8 @@ export default function PostureScoreCard({ posture, score }: PostureScoreCardPro
             <Target className="w-5 h-5 text-primary-400" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-dark-50">Posture Score</h3>
-            <p className="text-xs text-dark-400">Real-time posture analysis</p>
+            <h3 className="text-sm font-semibold text-dark-50">{t('cards.posture.title')}</h3>
+            <p className="text-xs text-dark-400">{t('cards.posture.subtitle')}</p>
           </div>
         </div>
         <div className={clsx('text-right px-3 py-1 rounded-xl', scoreBgColor(score))}>
@@ -103,12 +105,12 @@ export default function PostureScoreCard({ posture, score }: PostureScoreCardPro
           return (
             <div key={angle.key} className="p-3 rounded-xl bg-dark-800/50 flex flex-col justify-between min-h-[90px]">
               <div>
-                <span className="text-xs text-dark-400 block mb-1">{angle.label}</span>
+                <span className="text-xs text-dark-400 block mb-1">{t(angle.labelKey)}</span>
                 <span className={clsx('text-lg font-bold', angleTextColor(angle.value, isGood))}>
                   {angle.value.toFixed(1)}°
                 </span>
                 <span className={clsx('text-[10px] font-medium ml-1.5', angleTextColor(angle.value, isGood))}>
-                  {angleLabel(angle.value, isGood)}
+                  {t(angleLabelKey(angle.value, isGood))}
                 </span>
               </div>
               <div className="h-2 bg-dark-900 rounded-full overflow-hidden mt-2">

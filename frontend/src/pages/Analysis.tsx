@@ -11,6 +11,7 @@ import PostureScoreCard from '../components/PostureScoreCard';
 import EyeBlinkScoreCard from '../components/EyeBlinkScoreCard';
 import DiseaseRiskCard from '../components/DiseaseRiskCard';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -78,7 +79,9 @@ function computeDemoGrade(score: number): string {
   return 'F';
 }
 
-function generateDemoResult() {
+type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
+
+function generateDemoResult(t: TranslateFn) {
   const neck = Math.random() * 35;
   const shoulder = Math.random() * 30;
   const spine = Math.random() * 25;
@@ -91,10 +94,10 @@ function generateDemoResult() {
   const overallScore = clampScore(postureScore * 0.4 + blinkScore * 0.25 + riskScoreVal * 0.35);
 
   const recommendations: string[] = [];
-  if (postureScore < 70) recommendations.push('Improve your posture: keep your back straight and shoulders level.');
-  if (blinkScore < 70) recommendations.push('Your blink rate needs attention. Take conscious breaks to blink.');
-  if (riskScoreVal < 70) recommendations.push('Your disease risk scores are elevated. Review recommendations.');
-  if (recommendations.length === 0) recommendations.push('Excellent ergonomic health! Keep up your good habits.');
+  if (postureScore < 70) recommendations.push(t('analysis.demo.rec.posture'));
+  if (blinkScore < 70) recommendations.push(t('analysis.demo.rec.blink'));
+  if (riskScoreVal < 70) recommendations.push(t('analysis.demo.rec.risk'));
+  if (recommendations.length === 0) recommendations.push(t('analysis.demo.rec.excellent'));
 
   return {
     type: 'analysis',
@@ -104,7 +107,7 @@ function generateDemoResult() {
       shoulder_angle: shoulder,
       spine_angle: spine,
       is_good_posture: neck < 25 && shoulder < 20 && spine < 18,
-      feedback: neck > 25 ? 'Try straightening your neck' : 'Good posture',
+      feedback: neck > 25 ? t('analysis.demo.feedback.straighten') : t('analysis.demo.feedback.goodPosture'),
     },
     eye_blink: {
       ear_value: 0.25 + Math.random() * 0.1,
@@ -120,7 +123,7 @@ function generateDemoResult() {
       scoliosis_risk: Math.random() * 20,
       lower_back_pain: Math.random() * 25,
       overall_risk_score: riskScore,
-      recommendations: ['Take regular breaks', 'Maintain good posture'],
+      recommendations: [t('analysis.demo.rec.takeBreaks'), t('analysis.demo.rec.maintainPosture')],
     },
     scores: {
       overall_score: overallScore,
@@ -135,6 +138,7 @@ function generateDemoResult() {
 }
 
 export default function Analysis() {
+  const { t } = useI18n();
   const {
     isSessionActive,
     latestPosture,
@@ -221,10 +225,10 @@ export default function Analysis() {
 
   useEffect(() => {
     if (isSessionActive && !isConnected && !demoIntervalRef.current) {
-      toast('Backend offline — showing preview data', { icon: '🔮' });
+      toast(t('analysis.toast.offlinePreview'), { icon: '🔮' });
       demoIntervalRef.current = setInterval(() => {
         if (isPausedRef.current) return;
-        const demo = generateDemoResult();
+        const demo = generateDemoResult(t);
         updateAnalysis(demo);
         addToHistory(demo);
       }, 2500);
@@ -237,7 +241,7 @@ export default function Analysis() {
       clearInterval(demoIntervalRef.current);
       demoIntervalRef.current = null;
     }
-  }, [isSessionActive, isConnected]);
+  }, [isSessionActive, isConnected, t]);
 
   const startSession = useCallback(async () => {
     setSessionActive(true);
@@ -258,8 +262,8 @@ export default function Analysis() {
       if (!isPausedRef.current && isConnected) sendFrame(frame);
     }, 400);
 
-    toast.success('Session started');
-  }, [captureFrame, sendFrame, sendStartSession, isConnected]);
+    toast.success(t('analysis.toast.sessionStarted'));
+  }, [captureFrame, sendFrame, sendStartSession, isConnected, t]);
 
   const stopSession = useCallback(() => {
     if (sessionTimerRef.current) {
@@ -271,8 +275,8 @@ export default function Analysis() {
     stopCamera();
     setIsPaused(false);
     setSessionActive(false);
-    toast.success('Session ended');
-  }, [sendStopSession, stopCapture, stopCamera]);
+    toast.success(t('analysis.toast.sessionEnded'));
+  }, [sendStopSession, stopCapture, stopCamera, t]);
 
   const togglePause = useCallback(() => {
     if (isPaused) {
@@ -281,14 +285,14 @@ export default function Analysis() {
           if (isConnected) sendFrame(frame);
         }, 400);
       });
-      toast('Analysis resumed');
+      toast(t('analysis.toast.resumed'));
     } else {
       stopCapture();
       stopCamera();
-      toast('Analysis paused');
+      toast(t('analysis.toast.paused'));
     }
     setIsPaused((p) => !p);
-  }, [isPaused, isConnected, startCamera, stopCamera, captureFrame, sendFrame, stopCapture]);
+  }, [isPaused, isConnected, startCamera, stopCamera, captureFrame, sendFrame, stopCapture, t]);
 
   useEffect(() => {
     return () => {
@@ -345,11 +349,11 @@ export default function Analysis() {
         <div>
           <h1 className={clsx('font-bold text-dark-50 flex items-center gap-3', isFullscreen ? 'text-lg' : 'text-2xl')}>
             <Activity className={clsx('text-primary-400', isFullscreen ? 'w-5 h-5' : 'w-6 h-6')} />
-            Real-time Analysis
+            {t('analysis.title')}
           </h1>
           {!isFullscreen && (
             <p className="text-sm text-dark-400 mt-1">
-              Live posture and ergonomic monitoring
+              {t('analysis.subtitle')}
             </p>
           )}
         </div>
@@ -358,7 +362,7 @@ export default function Analysis() {
           {!isConnected && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-500/[0.08] border border-accent-500/20">
               <WifiOff className="w-3.5 h-3.5 text-accent-400" />
-              <span className="text-xs text-accent-400 font-medium">Backend offline</span>
+              <span className="text-xs text-accent-400 font-medium">{t('analysis.backendOffline')}</span>
             </div>
           )}
           {isSessionActive && (
@@ -374,26 +378,26 @@ export default function Analysis() {
           <div className="relative group">
             <button
               className="p-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] hover:border-white/[0.1] transition-all duration-200"
-              title="Keyboard shortcuts"
+              title={t('analysis.shortcuts.tooltip')}
             >
               <Keyboard className="w-4 h-4 text-dark-300" />
             </button>
             <div className="absolute right-0 top-full mt-2 w-56 p-3.5 rounded-xl glass border border-dark-700/50 shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-              <p className="text-xs font-semibold text-dark-50 mb-2.5">Keyboard Shortcuts</p>
+              <p className="text-xs font-semibold text-dark-50 mb-2.5">{t('analysis.shortcuts.title')}</p>
               <div className="space-y-2 text-xs text-dark-400">
-                <div className="flex justify-between"><span>Start Camera</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">C</kbd></div>
-                <div className="flex justify-between"><span>Start Session</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">S</kbd></div>
-                <div className="flex justify-between"><span>Pause/Resume</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">Space</kbd></div>
-                <div className="flex justify-between"><span>Stop Session</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">R</kbd></div>
-                <div className="flex justify-between"><span>Fullscreen</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">F</kbd></div>
-                <div className="flex justify-between"><span>Exit Fullscreen</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">Esc</kbd></div>
+                <div className="flex justify-between"><span>{t('analysis.shortcuts.startCamera')}</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">C</kbd></div>
+                <div className="flex justify-between"><span>{t('analysis.shortcuts.startSession')}</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">S</kbd></div>
+                <div className="flex justify-between"><span>{t('analysis.shortcuts.pauseResume')}</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">Space</kbd></div>
+                <div className="flex justify-between"><span>{t('analysis.shortcuts.stopSession')}</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">R</kbd></div>
+                <div className="flex justify-between"><span>{t('analysis.shortcuts.fullscreen')}</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">F</kbd></div>
+                <div className="flex justify-between"><span>{t('analysis.shortcuts.exitFullscreen')}</span><kbd className="px-1.5 py-0.5 rounded bg-dark-700/80 text-dark-300 font-mono text-[10px]">Esc</kbd></div>
               </div>
             </div>
           </div>
           <button
             onClick={toggleFullscreen}
             className="p-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] hover:border-white/[0.1] transition-all duration-200"
-            title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen (F)'}
+            title={isFullscreen ? t('analysis.fullscreen.exitTitle') : t('analysis.fullscreen.enterTitle')}
           >
             {isFullscreen ? (
               <Minimize className="w-4 h-4 text-dark-300" />
@@ -434,14 +438,14 @@ export default function Analysis() {
                 )}
               >
                 {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-                {isPaused ? 'Resume' : 'Pause'}
+                {isPaused ? t('analysis.resume') : t('analysis.pause')}
               </button>
               <button
                 onClick={stopSession}
                 className="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-red-500/25"
               >
                 <Square className="w-4 h-4" />
-                Stop
+                {t('analysis.stop')}
               </button>
             </div>
           )}
@@ -467,9 +471,9 @@ export default function Analysis() {
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-500/10 to-violet-500/10 flex items-center justify-center mb-6 border border-primary-500/10">
                 <Activity className="w-10 h-10 text-primary-400/60" />
               </div>
-              <h2 className="text-xl font-semibold text-dark-50 mb-2">Ready to analyze</h2>
+              <h2 className="text-xl font-semibold text-dark-50 mb-2">{t('analysis.ready.title')}</h2>
               <p className="text-sm text-dark-400 mb-6 max-w-md">
-                Start your camera and begin a session to see real-time posture analysis, blink rate tracking, and disease risk assessment.
+                {t('analysis.ready.description')}
               </p>
             </motion.div>
           )}

@@ -15,17 +15,18 @@ import {
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { api } from '../services/api';
+import { useI18n } from '../i18n';
 import type { AssistantChatResponse, AssistantMessage } from '../types';
 
 const STORAGE_KEY = 'ergoguard_assistant_chat_v1';
 
-const DEFAULT_PROMPTS = [
-  'How are my scores?',
-  'What posture risks do I have?',
-  'Suggest exercises for me',
-  'Tips for eye strain',
-  'Find a doctor nearby',
-  'My appointments',
+const DEFAULT_PROMPT_KEYS = [
+  'assistant.prompt.scores',
+  'assistant.prompt.risks',
+  'assistant.prompt.exercises',
+  'assistant.prompt.eye',
+  'assistant.prompt.doctor',
+  'assistant.prompt.appointments',
 ];
 
 function makeId(): string {
@@ -53,6 +54,7 @@ function loadStoredMessages(): AssistantMessage[] {
         suggestions: Array.isArray(item.suggestions)
           ? item.suggestions.filter((s: any) => typeof s === 'string')
           : undefined,
+        language: typeof item.language === 'string' ? item.language : undefined,
       }));
   } catch {
     return [];
@@ -119,7 +121,7 @@ function FormattedMessage({ content }: { content: string }) {
   return <div className="text-sm text-dark-200 space-y-0.5">{blocks}</div>;
 }
 
-function TypingIndicator() {
+function TypingIndicator({ label }: { label: string }) {
   return (
     <div className="flex items-start gap-3">
       <AssistantAvatar />
@@ -132,7 +134,7 @@ function TypingIndicator() {
               style={{ animationDelay: `${i * 120}ms` }}
             />
           ))}
-          <span className="text-xs text-dark-400 ml-1.5">Thinking...</span>
+          <span className="text-xs text-dark-400 ml-1.5">{label}</span>
         </div>
       </div>
     </div>
@@ -148,6 +150,7 @@ function AssistantAvatar() {
 }
 
 export default function Assistant() {
+  const { t, language } = useI18n();
   const [messages, setMessages] = useState<AssistantMessage[]>(loadStoredMessages);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -156,6 +159,8 @@ export default function Assistant() {
   const [provider, setProvider] = useState<string | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const defaultPrompts = DEFAULT_PROMPT_KEYS.map((key) => t(key));
 
   useEffect(() => {
     try {
@@ -191,12 +196,18 @@ export default function Assistant() {
         },
       ]);
     }
+    const requestLanguage = language;
     try {
       const history = historyBase.slice(-10).map(({ role, content }) => ({ role, content }));
-      const res = (await api.chatWithAssistant(text, history)) as AssistantChatResponse;
-      const reply = typeof res?.reply === 'string' && res.reply.trim()
-        ? res.reply.trim()
-        : "I couldn't generate a response for that. Please try rephrasing your question.";
+      const res = (await api.chatWithAssistant(
+        text,
+        history,
+        requestLanguage
+      )) as AssistantChatResponse;
+      const reply =
+        typeof res?.reply === 'string' && res.reply.trim()
+          ? res.reply.trim()
+          : t('assistant.emptyReply');
       setMessages((prev) => [
         ...prev,
         {
@@ -206,11 +217,12 @@ export default function Assistant() {
           createdAt: new Date().toISOString(),
           suggestions: Array.isArray(res?.suggestions) ? res.suggestions : [],
           provider: res?.provider,
+          language: requestLanguage,
         },
       ]);
       setProvider(res?.provider === 'ai' ? 'ai' : 'builtin');
     } catch (err: any) {
-      setError(err?.message || 'Unable to reach the assistant right now. Please try again.');
+      setError(err?.message || t('assistant.errorDefault'));
       setLastFailed(text);
     } finally {
       setLoading(false);
@@ -259,7 +271,7 @@ export default function Assistant() {
 
   const handleClear = () => {
     if (messages.length === 0) return;
-    if (!window.confirm('Clear your conversation history?')) return;
+    if (!window.confirm(t('assistant.clearConfirm'))) return;
     setMessages([]);
     setError(null);
     setLastFailed(null);
@@ -269,16 +281,18 @@ export default function Assistant() {
     } catch {
       // ignore
     }
-    toast.success('Conversation cleared');
+    toast.success(t('assistant.cleared'));
     textareaRef.current?.focus();
   };
 
   const lastMessage = messages[messages.length - 1];
   const followUpSuggestions =
     !loading && lastMessage?.role === 'assistant'
-      ? lastMessage.suggestions && lastMessage.suggestions.length > 0
+      ? lastMessage.language === language &&
+        lastMessage.suggestions &&
+        lastMessage.suggestions.length > 0
         ? lastMessage.suggestions
-        : DEFAULT_PROMPTS.slice(0, 4)
+        : defaultPrompts.slice(0, 4)
       : [];
 
   return (
@@ -295,15 +309,17 @@ export default function Assistant() {
           </div>
           <div className="min-w-0">
             <h1 className="text-xl font-bold text-dark-50 flex items-center gap-2">
-              ErgoGuard AI Assistant
+              {t('assistant.title')}
               <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-500/10 text-primary-300 border border-primary-500/20">
                 <Sparkles className="w-2.5 h-2.5" />
-                {provider === 'ai' ? 'AI provider' : provider === 'builtin' ? 'Built-in mode' : 'Ready'}
+                {provider === 'ai'
+                  ? t('assistant.badge.ai')
+                  : provider === 'builtin'
+                    ? t('assistant.badge.builtin')
+                    : t('assistant.badge.ready')}
               </span>
             </h1>
-            <p className="text-xs text-dark-400 truncate">
-              Answers use your latest analysis data · Not a medical diagnosis
-            </p>
+            <p className="text-xs text-dark-400 truncate">{t('assistant.subtitle')}</p>
           </div>
         </div>
         <button
@@ -313,7 +329,7 @@ export default function Assistant() {
           className="btn-ghost text-xs px-3 py-1.5 gap-1.5 text-dark-400 hover:text-red-300 disabled:opacity-40"
         >
           <Trash2 className="w-3.5 h-3.5" />
-          Clear chat
+          {t('assistant.clearChat')}
         </button>
       </motion.div>
 
@@ -334,14 +350,13 @@ export default function Assistant() {
                 <Bot className="w-8 h-8 text-primary-300" />
               </div>
               <h2 className="text-lg font-bold text-dark-50 mb-2">
-                How can I help you today?
+                {t('assistant.welcomeTitle')}
               </h2>
               <p className="text-sm text-dark-400 max-w-md mb-6">
-                Ask me about your posture scores, eye-blink rate, disease-risk estimates,
-                exercises, workstation setup, or nearby consultations.
+                {t('assistant.welcomeDesc')}
               </p>
               <div className="flex flex-wrap justify-center gap-2 max-w-xl">
-                {DEFAULT_PROMPTS.map((prompt) => (
+                {defaultPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
@@ -369,7 +384,10 @@ export default function Assistant() {
                     )}
                   >
                     {isUser ? (
-                      <div className="w-8 h-8 rounded-xl bg-dark-800/70 border border-dark-700/50 flex items-center justify-center flex-shrink-0">
+                      <div
+                        className="w-8 h-8 rounded-xl bg-dark-800/70 border border-dark-700/50 flex items-center justify-center flex-shrink-0"
+                        aria-label={t('assistant.userAvatar')}
+                      >
                         <UserRound className="w-4 h-4 text-dark-300" />
                       </div>
                     ) : (
@@ -395,7 +413,7 @@ export default function Assistant() {
                 );
               })}
 
-              {loading && <TypingIndicator />}
+              {loading && <TypingIndicator label={t('assistant.thinking')} />}
 
               {error && (
                 <div className="flex items-start gap-3">
@@ -412,7 +430,7 @@ export default function Assistant() {
                         className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-red-200 hover:text-white transition-colors"
                       >
                         <RefreshCw className="w-3 h-3" />
-                        Try again
+                        {t('assistant.tryAgain')}
                       </button>
                     )}
                   </div>
@@ -450,32 +468,30 @@ export default function Assistant() {
               onKeyDown={handleKeyDown}
               rows={1}
               maxLength={2000}
-              placeholder="Ask about your posture, scores, exercises or nearby care..."
+              placeholder={t('assistant.placeholder')}
               className="input-premium resize-none flex-1 min-h-[46px] max-h-[120px] py-3 leading-relaxed"
-              aria-label="Message the AI assistant"
+              aria-label={t('assistant.inputLabel')}
               disabled={loading}
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
               className="btn-primary h-[46px] px-4 flex-shrink-0"
-              aria-label="Send message"
+              aria-label={t('assistant.send')}
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <Send className="w-4 h-4" />
               )}
-              <span className="hidden sm:inline">Send</span>
+              <span className="hidden sm:inline">{t('assistant.send')}</span>
             </button>
           </div>
           <div className="flex items-center justify-between mt-2 px-1">
-            <p className="text-[10px] text-dark-500">
-              Enter to send · Shift+Enter for a new line
-            </p>
+            <p className="text-[10px] text-dark-500">{t('assistant.hint')}</p>
             <p className="text-[10px] text-dark-500 flex items-center gap-1">
               <ShieldAlert className="w-3 h-3" />
-              For medical emergencies, contact local emergency services
+              {t('assistant.emergency')}
             </p>
           </div>
         </form>

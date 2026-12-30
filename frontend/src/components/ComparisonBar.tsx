@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface ComparisonBarProps {
   label: string;
@@ -25,6 +26,7 @@ export default function ComparisonBar({
   unit = '',
   decimals = 1,
 }: ComparisonBarProps) {
+  const { t } = useI18n();
   const maxValue = Math.max(before, after, 1);
   const beforeWidth = (before / maxValue) * 100;
   const afterWidth = (after / maxValue) * 100;
@@ -53,7 +55,7 @@ export default function ComparisonBar({
             )}
           >
             {isUnchanged
-              ? 'No change'
+              ? t('compare.bar.noChange')
               : `${change > 0 ? '+' : ''}${change.toFixed(decimals)}${unit} (${Math.abs(percentChange)}%)`}
           </span>
         </div>
@@ -62,7 +64,7 @@ export default function ComparisonBar({
       <div className="space-y-2">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-dark-400 uppercase tracking-wider">Before</span>
+            <span className="text-[10px] text-dark-400 uppercase tracking-wider">{t('compare.bar.before')}</span>
             <span className="text-xs text-dark-300 font-mono">
               {before.toFixed(decimals)}{unit}
             </span>
@@ -79,7 +81,7 @@ export default function ComparisonBar({
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-dark-400 uppercase tracking-wider">After</span>
+            <span className="text-[10px] text-dark-400 uppercase tracking-wider">{t('compare.bar.after')}</span>
             <span className="text-xs text-dark-300 font-mono">
               {after.toFixed(decimals)}{unit}
             </span>

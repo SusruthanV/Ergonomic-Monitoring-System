@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Eye, EyeOff, Activity, AlertTriangle } from 'lucide-react';
 import type { EyeBlinkData } from '../types';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface EyeBlinkScoreCardProps {
   blinkData: EyeBlinkData | null;
@@ -9,6 +10,7 @@ interface EyeBlinkScoreCardProps {
 }
 
 export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCardProps) {
+  const { t } = useI18n();
   if (!blinkData) {
     return (
       <div className="glass-card">
@@ -22,7 +24,11 @@ export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCar
   const idealRateMax = 20;
   const isLowBlinkRate = blinkData.blink_rate < idealRateMin;
   const isHighBlinkRate = blinkData.blink_rate > idealRateMax;
-  const blinkStatus = isLowBlinkRate ? 'Too Low' : isHighBlinkRate ? 'Too High' : 'Ideal';
+  const blinkStatus = isLowBlinkRate
+    ? t('cards.eyeBlink.tooLow')
+    : isHighBlinkRate
+    ? t('cards.eyeBlink.tooHigh')
+    : t('cards.eyeBlink.ideal');
   const blinkStatusColor = isLowBlinkRate || isHighBlinkRate ? 'text-red-400' : 'text-secondary-400';
 
   const earPct = (blinkData.ear_value * 100).toFixed(1);
@@ -39,8 +45,8 @@ export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCar
             <Eye className="w-5 h-5 text-primary-400" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-dark-50">Eye Blink</h3>
-            <p className="text-xs text-dark-400">Blink rate analysis</p>
+            <h3 className="text-sm font-semibold text-dark-50">{t('cards.eyeBlink.title')}</h3>
+            <p className="text-xs text-dark-400">{t('cards.eyeBlink.subtitle')}</p>
           </div>
         </div>
         <div className="text-right">
@@ -60,11 +66,11 @@ export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCar
         <div className="glass rounded-xl p-3">
           <div className="flex items-center gap-1.5 mb-1">
             <Activity className="w-3 h-3 text-primary-400" />
-            <span className="text-xs text-dark-400">Blink Rate</span>
+            <span className="text-xs text-dark-400">{t('cards.eyeBlink.blinkRate')}</span>
           </div>
           <div className="text-lg font-bold text-dark-50">
             {blinkData.blink_rate.toFixed(1)}
-            <span className="text-xs text-dark-400 font-normal ml-1">/min</span>
+            <span className="text-xs text-dark-400 font-normal ml-1">{t('cards.eyeBlink.perMin')}</span>
           </div>
           <span className={clsx('text-xs font-medium', blinkStatusColor)}>
             {blinkStatus}
@@ -77,19 +83,19 @@ export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCar
           </div>
           <div className="text-lg font-bold text-dark-50">{earPct}%</div>
           <span className="text-xs text-dark-400">
-            {blinkData.is_blink ? 'Blinking' : 'Open'}
+            {blinkData.is_blink ? t('cards.eyeBlink.blinking') : t('cards.eyeBlink.open')}
           </span>
         </div>
       </div>
 
       <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-dark-800/50 mb-3">
-        <span className="text-xs text-dark-400">Total Blinks</span>
+        <span className="text-xs text-dark-400">{t('cards.eyeBlink.totalBlinks')}</span>
         <span className="text-sm font-semibold text-dark-50">{blinkData.total_blinks}</span>
       </div>
 
       <div className="mb-3">
         <div className="flex items-center justify-between mb-1">
-          <span className="text-xs text-dark-400">Blink Rate Zone</span>
+          <span className="text-xs text-dark-400">{t('cards.eyeBlink.blinkRateZone')}</span>
           <span className={clsx('text-xs font-medium', blinkStatusColor)}>{blinkStatus}</span>
         </div>
         <div className="h-2 bg-dark-800 rounded-full overflow-hidden relative">
@@ -111,7 +117,7 @@ export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCar
         </div>
         <div className="flex justify-between mt-1">
           <span className="text-[10px] text-dark-400">0</span>
-          <span className="text-[10px] text-dark-400">30/min</span>
+          <span className="text-[10px] text-dark-400">{t('cards.eyeBlink.maxRate')}</span>
         </div>
       </div>
 
@@ -119,7 +125,7 @@ export default function EyeBlinkScoreCard({ blinkData, score }: EyeBlinkScoreCar
         <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-accent-500/10 border border-accent-500/20">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent-400" />
           <p className="text-xs text-accent-300">
-            Low blink rate detected. Extended screen time may cause eye strain. Consider taking breaks and using lubricating eye drops.
+            {t('cards.eyeBlink.lowWarning')}
           </p>
         </div>
       )}

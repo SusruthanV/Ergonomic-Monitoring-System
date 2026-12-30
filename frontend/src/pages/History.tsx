@@ -20,10 +20,12 @@ import ActivityTimeline from '../components/ActivityTimeline';
 import type { SessionSummary } from '../types';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 const ITEMS_PER_PAGE = 10;
 
 export default function History() {
+  const { t } = useI18n();
   const { sessions, setSessions } = useStore();
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -41,7 +43,7 @@ export default function History() {
       const data = await api.fetchSessions();
       setSessions(data?.sessions || data || []);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to load sessions');
+      toast.error(err?.message || t('history.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -83,7 +85,7 @@ export default function History() {
       setSessionDetail(detail);
       if (detail.notes) setSessionNotes(detail.notes);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to load session details');
+      toast.error(err?.message || t('history.detailFailed'));
     } finally {
       setLoadingDetail(false);
     }
@@ -93,13 +95,13 @@ export default function History() {
     try {
       await api.deleteSession(id);
       setSessions(sessions.filter((s) => s.id !== id));
-      toast.success('Session deleted');
+      toast.success(t('history.sessionDeleted'));
       if (selectedSession?.id === id) {
         setSelectedSession(null);
         setSessionDetail(null);
       }
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to delete session');
+      toast.error(err?.message || t('history.deleteFailed'));
     } finally {
       setConfirmDelete(null);
     }
@@ -113,9 +115,9 @@ export default function History() {
       setSessions(sessions.map((s) =>
         s.id === selectedSession.id ? { ...s, notes: sessionNotes || null } : s
       ));
-      toast.success('Notes saved');
+      toast.success(t('history.notesSaved'));
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to save notes');
+      toast.error(err?.message || t('history.notesSaveFailed'));
     } finally {
       setSavingNotes(false);
     }
@@ -130,11 +132,20 @@ export default function History() {
     a.download = `ergoguard-sessions-${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Data exported as JSON');
+    toast.success(t('history.exportedJson'));
   };
 
   const handleExportCsv = () => {
-    const headers = ['ID', 'Date', 'Duration (min)', 'Overall Score', 'Posture Score', 'Blink Score', 'Risk Score', 'Notes'];
+    const headers = [
+      t('history.csv.id'),
+      t('history.csv.date'),
+      t('history.csv.duration'),
+      t('history.csv.overallScore'),
+      t('history.csv.postureScore'),
+      t('history.csv.blinkScore'),
+      t('history.csv.riskScore'),
+      t('history.csv.notes'),
+    ];
     const rows = sessions.map((s) => [
       s.id,
       formatISTDateOnly(s.created_at),
@@ -153,7 +164,7 @@ export default function History() {
     a.download = `ergoguard-sessions-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Data exported as CSV');
+    toast.success(t('history.exportedCsv'));
   };
 
   return (
@@ -162,10 +173,10 @@ export default function History() {
         <div>
           <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
             <Clock className="w-6 h-6 text-primary-400" />
-            Session History
+            {t('history.title')}
           </h1>
           <p className="text-sm text-dark-400 mt-1">
-            View and manage your analysis sessions
+            {t('history.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -192,7 +203,7 @@ export default function History() {
           type="text"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Search sessions by date, ID, or score..."
+          placeholder={t('history.searchPlaceholder')}
           className="input-premium pl-11 pr-10"
         />
         {search && (
@@ -231,7 +242,7 @@ export default function History() {
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <span className="text-xs text-dark-400 font-medium">
-                    Page {page} of {totalPages}
+                    {t('history.pageOf', { page, totalPages })}
                   </span>
                   <button
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
@@ -257,7 +268,7 @@ export default function History() {
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-semibold text-dark-50">
-                  Session #{selectedSession.id}
+                  {t('history.sessionNumber', { id: selectedSession.id })}
                 </h3>
                 <button
                   onClick={() => setSelectedSession(null)}
@@ -283,19 +294,19 @@ export default function History() {
                       <div className="text-2xl font-bold text-dark-50">
                         {sessionDetail.overall_score?.toFixed(0) || selectedSession.overall_score.toFixed(0)}
                       </div>
-                      <div className="text-xs text-dark-400">Overall Score</div>
+                      <div className="text-xs text-dark-400">{t('history.overallScore')}</div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="glass rounded-xl p-3">
-                      <div className="text-xs text-dark-400">Duration</div>
+                      <div className="text-xs text-dark-400">{t('history.duration')}</div>
                       <div className="text-sm font-semibold text-dark-50">
-                        {selectedSession.duration_minutes.toFixed(1)} min
+                        {t('history.durationMin', { value: selectedSession.duration_minutes.toFixed(1) })}
                       </div>
                     </div>
                     <div className="glass rounded-xl p-3">
-                      <div className="text-xs text-dark-400">Date</div>
+                      <div className="text-xs text-dark-400">{t('history.date')}</div>
                       <div className="text-sm font-semibold text-dark-50">
                         {formatISTDate(selectedSession.created_at)}
                       </div>
@@ -304,21 +315,21 @@ export default function History() {
 
                   <div className="grid grid-cols-3 gap-2">
                     <div className="glass rounded-xl p-2.5 text-center">
-                      <div className="text-[10px] text-dark-400">Posture</div>
+                      <div className="text-[10px] text-dark-400">{t('history.posture')}</div>
                       <div className="text-sm font-bold text-primary-400">
-                        {sessionDetail.posture_score?.toFixed(0) || 'N/A'}
+                        {sessionDetail.posture_score?.toFixed(0) || t('common.notAvailable')}
                       </div>
                     </div>
                     <div className="glass rounded-xl p-2.5 text-center">
-                      <div className="text-[10px] text-dark-400">Eye Blink</div>
+                      <div className="text-[10px] text-dark-400">{t('history.eyeBlink')}</div>
                       <div className="text-sm font-bold text-secondary-400">
-                        {sessionDetail.eye_blink_score?.toFixed(0) || 'N/A'}
+                        {sessionDetail.eye_blink_score?.toFixed(0) || t('common.notAvailable')}
                       </div>
                     </div>
                     <div className="glass rounded-xl p-2.5 text-center">
-                      <div className="text-[10px] text-dark-400">Risk</div>
+                      <div className="text-[10px] text-dark-400">{t('history.risk')}</div>
                       <div className="text-sm font-bold text-accent-400">
-                        {sessionDetail.disease_risk_score?.toFixed(0) || 'N/A'}
+                        {sessionDetail.disease_risk_score?.toFixed(0) || t('common.notAvailable')}
                       </div>
                     </div>
                   </div>
@@ -327,7 +338,7 @@ export default function History() {
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-dark-400" />
-                        <span className="text-xs text-dark-400 font-medium">Session Notes</span>
+                        <span className="text-xs text-dark-400 font-medium">{t('history.sessionNotes')}</span>
                       </div>
                       <button
                         onClick={handleSaveNotes}
@@ -340,20 +351,20 @@ export default function History() {
                         )}
                       >
                         <Save className="w-3 h-3" />
-                        {savingNotes ? 'Saving...' : 'Save'}
+                        {savingNotes ? t('history.saving') : t('common.save')}
                       </button>
                     </div>
                     <textarea
                       value={sessionNotes}
                       onChange={(e) => setSessionNotes(e.target.value)}
-                      placeholder="Add notes about this session..."
+                      placeholder={t('history.notesPlaceholder')}
                       rows={3}
                       className="w-full px-3 py-2 rounded-lg bg-dark-900/50 border border-dark-700/50 text-sm text-dark-50 placeholder-dark-400 focus:outline-none focus:border-primary-500/50 resize-none transition-all"
                     />
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-dark-400 text-center py-8">No detail data available</p>
+                <p className="text-sm text-dark-400 text-center py-8">{t('history.noDetail')}</p>
               )}
             </motion.div>
           ) : (
@@ -365,7 +376,7 @@ export default function History() {
               className="glass-card flex flex-col items-center justify-center py-16"
             >
               <Clock className="w-16 h-16 text-dark-400 mb-4" />
-              <p className="text-sm text-dark-400">Select a session to view details</p>
+              <p className="text-sm text-dark-400">{t('history.selectSession')}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -387,24 +398,24 @@ export default function History() {
             >
               <div className="flex items-center gap-3 mb-4">
                 <AlertTriangle className="w-6 h-6 text-red-400" />
-                <h3 className="text-lg font-semibold text-dark-50">Delete Session?</h3>
+                <h3 className="text-lg font-semibold text-dark-50">{t('history.deleteTitle')}</h3>
               </div>
               <p className="text-sm text-dark-300 mb-6">
-                This action cannot be undone. All analysis data for this session will be permanently removed.
+                {t('history.deleteDesc')}
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setConfirmDelete(null)}
                   className="flex-1 px-4 py-2.5 rounded-xl glass glass-hover text-sm font-medium text-dark-300"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   onClick={() => handleDelete(confirmDelete)}
                   className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-medium flex items-center justify-center gap-2 transition-all duration-300 ease-out"
                 >
                   <Trash2 className="w-4 h-4" />
-                  Delete
+                  {t('common.delete')}
                 </button>
               </div>
             </motion.div>

@@ -5,8 +5,11 @@ import { Mail, Lock, User, Phone, Eye, EyeOff, UserPlus, Brain, ArrowRight, Shie
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
 import { useStore } from '../store/useStore';
+import { useI18n } from '../i18n';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 function AuthVisualPanel() {
+  const { t } = useI18n();
   return (
     <div className="hidden lg:flex flex-1 relative overflow-hidden bg-dark-950 items-center justify-center">
       <div className="absolute inset-0">
@@ -27,10 +30,10 @@ function AuthVisualPanel() {
             <Brain className="w-8 h-8 text-white" />
           </div>
           <h2 className="text-3xl font-bold text-dark-50 mb-3">
-            Start your <span className="gradient-text">ergonomic journey</span>
+            {t('auth.register.visualTitlePrefix')}{t('auth.register.visualTitlePrefix') && ' '}<span className="gradient-text">{t('auth.register.visualTitleHighlight')}</span>{t('auth.register.visualTitleSuffix')}
           </h2>
           <p className="text-dark-400 leading-relaxed">
-            Join thousands of users who protect their health with AI-powered posture monitoring.
+            {t('auth.register.visualDescription')}
           </p>
         </motion.div>
 
@@ -41,12 +44,12 @@ function AuthVisualPanel() {
           className="space-y-4"
         >
           {[
-            { icon: Activity, label: '1,247+ sessions analyzed', color: 'text-primary-400', bg: 'bg-primary-500/10' },
-            { icon: EyeIcon, label: '94.2% average posture score', color: 'text-secondary-400', bg: 'bg-secondary-500/10' },
-            { icon: Shield, label: '12 disease types detected', color: 'text-accent-400', bg: 'bg-accent-500/10' },
+            { icon: Activity, labelKey: 'auth.register.stat.sessions', color: 'text-primary-400', bg: 'bg-primary-500/10' },
+            { icon: EyeIcon, labelKey: 'auth.register.stat.score', color: 'text-secondary-400', bg: 'bg-secondary-500/10' },
+            { icon: Shield, labelKey: 'auth.register.stat.diseases', color: 'text-accent-400', bg: 'bg-accent-500/10' },
           ].map((feature, i) => (
             <motion.div
-              key={feature.label}
+              key={feature.labelKey}
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.4, delay: 0.5 + i * 0.1 }}
@@ -55,7 +58,7 @@ function AuthVisualPanel() {
               <div className={`w-9 h-9 rounded-lg ${feature.bg} flex items-center justify-center`}>
                 <feature.icon className={`w-4 h-4 ${feature.color}`} />
               </div>
-              <span className="text-sm text-dark-200">{feature.label}</span>
+              <span className="text-sm text-dark-200">{t(feature.labelKey)}</span>
             </motion.div>
           ))}
         </motion.div>
@@ -66,6 +69,7 @@ function AuthVisualPanel() {
 
 export default function Register() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const token = useStore((s) => s.token);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -83,11 +87,11 @@ export default function Register() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email || !password) {
-      toast.error('Please fill in all required fields');
+      toast.error(t('auth.register.fillRequired'));
       return;
     }
     if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+      toast.error(t('auth.register.passwordTooShort'));
       return;
     }
     setLoading(true);
@@ -96,13 +100,13 @@ export default function Register() {
       const res = await api.register(email, name, password, phone || undefined);
       if (res.otp) {
         setFallbackOtp(res.otp);
-        toast('Email delivery failed - OTP shown below', { icon: '📋', duration: 10000 });
+        toast(t('auth.emailFailedToast'), { icon: '📋', duration: 10000 });
       } else {
-        toast.success(res.message || 'Registration successful! Check your email for OTP.');
+        toast.success(res.message || t('auth.register.successDefault'));
       }
       navigate(`/verify-email?email=${encodeURIComponent(email)}${res.otp ? `&otp=${res.otp}` : ''}`);
     } catch (err: any) {
-      toast.error(err.message || 'Registration failed');
+      toast.error(err.message || t('auth.register.failed'));
     } finally {
       setLoading(false);
     }
@@ -117,7 +121,8 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex relative">
+      <LanguageSwitcher className="absolute top-4 right-4 z-20" />
       <AuthVisualPanel />
 
       <div className="flex-1 flex items-center justify-center p-8 relative overflow-hidden">
@@ -144,66 +149,67 @@ export default function Register() {
           </div>
 
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-dark-50 mb-2">Create account</h1>
-            <p className="text-sm text-dark-400">Start your ergonomic health journey</p>
+            <h1 className="text-3xl font-bold text-dark-50 mb-2">{t('auth.register.title')}</h1>
+            <p className="text-sm text-dark-400">{t('auth.register.subtitle')}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-dark-300 mb-2">Full Name *</label>
+              <label className="block text-xs font-medium text-dark-300 mb-2">{t('auth.register.fullName')}</label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="John Doe"
+                  placeholder={t('auth.register.namePlaceholder')}
                   className="input-premium pl-11"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-dark-300 mb-2">Email *</label>
+              <label className="block text-xs font-medium text-dark-300 mb-2">{t('auth.register.email')}</label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   className="input-premium pl-11"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-dark-300 mb-2">Phone (optional)</label>
+              <label className="block text-xs font-medium text-dark-300 mb-2">{t('auth.register.phoneOptional')}</label>
               <div className="relative">
                 <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+1 234 567 8900"
+                  placeholder={t('auth.register.phonePlaceholder')}
                   className="input-premium pl-11"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-dark-300 mb-2">Password *</label>
+              <label className="block text-xs font-medium text-dark-300 mb-2">{t('auth.register.password')}</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder={t('auth.register.passwordPlaceholder')}
                   className="input-premium pl-11 pr-11"
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? t('auth.password.hide') : t('auth.password.show')}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dark-400 hover:text-dark-300 transition-colors"
                 >
@@ -222,7 +228,7 @@ export default function Register() {
               ) : (
                 <>
                   <UserPlus className="w-4 h-4" />
-                  Create Account
+                  {t('auth.register.createAccount')}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -236,25 +242,26 @@ export default function Register() {
               className="mt-4 p-4 rounded-xl bg-amber-500/[0.08] border border-amber-500/20"
             >
               <p className="text-xs text-amber-400 text-center mb-3 font-medium">
-                Email delivery failed. Your verification code:
+                {t('auth.register.emailFailedLabel')}
               </p>
               <div className="flex items-center justify-center gap-3">
                 <span className="text-2xl font-bold text-amber-300 font-mono tracking-[8px]">{fallbackOtp}</span>
                 <button
                   onClick={copyOtp}
+                  aria-label={t('common.copy')}
                   className="p-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 transition-colors"
                 >
                   {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-amber-400" />}
                 </button>
               </div>
-              <p className="text-[10px] text-amber-500/60 text-center mt-2">Also check the backend terminal logs</p>
+              <p className="text-[10px] text-amber-500/60 text-center mt-2">{t('auth.backendLogs')}</p>
             </motion.div>
           )}
 
           <p className="text-center text-sm text-dark-400 mt-8">
-            Already have an account?{' '}
+            {t('auth.register.haveAccount')}{' '}
             <Link to="/login" className="text-primary-400 hover:text-primary-300 font-semibold transition-colors inline-flex items-center gap-1 group">
-              Sign in
+              {t('auth.register.signIn')}
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </p>

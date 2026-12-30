@@ -3,6 +3,7 @@ import { Award, TrendingUp, Lightbulb, Sparkles, ArrowUpRight } from 'lucide-rea
 import type { ScoreData } from '../types';
 import AnimatedNumber from './AnimatedNumber';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface OverallScoreCardProps {
   scores: ScoreData | null;
@@ -53,6 +54,7 @@ function getScoreGradient(score: number): { from: string; to: string } {
 const circumference = 2 * Math.PI * 70;
 
 export default function OverallScoreCard({ scores }: OverallScoreCardProps) {
+  const { t } = useI18n();
   if (!scores) {
     return (
       <div className="glass-card-premium p-8">
@@ -68,9 +70,9 @@ export default function OverallScoreCard({ scores }: OverallScoreCardProps) {
   const scoreGradient = getScoreGradient(score);
 
   const subScores = [
-    { label: 'Posture', value: scores.posture, key: 'posture', color: 'from-blue-500 to-indigo-500', bgColor: 'bg-blue-500' },
-    { label: 'Eye Blink', value: scores.eye_blink, key: 'eye_blink', color: 'from-emerald-500 to-teal-500', bgColor: 'bg-emerald-500' },
-    { label: 'Disease Risk', value: scores.disease_risk, key: 'disease_risk', color: 'from-amber-500 to-orange-500', bgColor: 'bg-amber-500' },
+    { labelKey: 'cards.overall.posture', value: scores.posture, key: 'posture', color: 'from-blue-500 to-indigo-500', bgColor: 'bg-blue-500' },
+    { labelKey: 'cards.overall.eyeBlink', value: scores.eye_blink, key: 'eye_blink', color: 'from-emerald-500 to-teal-500', bgColor: 'bg-emerald-500' },
+    { labelKey: 'cards.overall.diseaseRisk', value: scores.disease_risk, key: 'disease_risk', color: 'from-amber-500 to-orange-500', bgColor: 'bg-amber-500' },
   ];
 
   return (
@@ -158,7 +160,7 @@ export default function OverallScoreCard({ scores }: OverallScoreCardProps) {
                 getGradeGlow(grade)
               )}
             >
-              {grade}
+              {grade === 'N/A' ? t('common.notAvailable') : grade}
             </motion.div>
           </div>
         </div>
@@ -169,7 +171,7 @@ export default function OverallScoreCard({ scores }: OverallScoreCardProps) {
             <div className="w-7 h-7 rounded-lg bg-primary-500/10 flex items-center justify-center">
               <Award className="w-3.5 h-3.5 text-primary-400" />
             </div>
-            <h2 className="text-sm font-semibold text-dark-50">Overall Score</h2>
+            <h2 className="text-sm font-semibold text-dark-50">{t('cards.overall.title')}</h2>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
@@ -181,7 +183,7 @@ export default function OverallScoreCard({ scores }: OverallScoreCardProps) {
                 transition={{ delay: 0.3 }}
                 className="rounded-xl p-2.5 bg-white/[0.03] border border-white/[0.05]"
               >
-                <div className="text-[10px] text-dark-400 mb-1 font-medium">{sub.label}</div>
+                <div className="text-[10px] text-dark-400 mb-1 font-medium">{t(sub.labelKey)}</div>
                 <div className="text-base font-bold text-dark-50">
                   <AnimatedNumber value={sub.value} decimals={0} duration={1} />
                 </div>
@@ -212,7 +214,7 @@ export default function OverallScoreCard({ scores }: OverallScoreCardProps) {
             <div className="w-6 h-6 rounded-lg bg-accent-500/10 flex items-center justify-center">
               <Lightbulb className="w-3 h-3 text-accent-400" />
             </div>
-            <span className="text-xs font-semibold text-accent-300">Recommendations</span>
+            <span className="text-xs font-semibold text-accent-300">{t('cards.recommendations')}</span>
           </div>
           <div className="space-y-1.5 max-h-16 overflow-y-auto">
             {scores.recommendations.map((rec, i) => (

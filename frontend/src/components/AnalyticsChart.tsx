@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import type { TrendData } from '../types';
 import { formatISTDateOnly } from '../utils/dates';
+import { useI18n } from '../i18n';
 import clsx from 'clsx';
 
 type TrendValueKey = Exclude<keyof TrendData, 'date'>;
@@ -24,11 +25,7 @@ interface AnalyticsChartProps {
   showRangeSelector?: boolean;
 }
 
-const timeRanges = [
-  { label: '7d', days: 7 },
-  { label: '14d', days: 14 },
-  { label: '30d', days: 30 },
-];
+const timeRanges = [7, 14, 30];
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null;
@@ -54,6 +51,7 @@ export default function AnalyticsChart({
   unit = '',
   showRangeSelector = true,
 }: AnalyticsChartProps) {
+  const { t } = useI18n();
   const [range, setRange] = useState(7);
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const chartRef = useRef<HTMLDivElement>(null);
@@ -101,26 +99,26 @@ export default function AnalyticsChart({
       onKeyDown={handleKeyDown}
       onBlur={() => setFocusedIndex(-1)}
       role="img"
-      aria-label={`${title} chart with ${filteredData.length} data points`}
-      aria-roledescription="chart"
+      aria-label={t('analysis.chart.ariaLabel', { title, count: filteredData.length })}
+      aria-roledescription={t('analysis.chart.roleDescription')}
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold text-dark-50">{title}</h3>
         {showRangeSelector && (
-          <div className="flex gap-1 bg-white/[0.03] rounded-lg p-0.5 border border-white/[0.04]" role="group" aria-label="Time range">
-            {timeRanges.map((r) => (
+          <div className="flex gap-1 bg-white/[0.03] rounded-lg p-0.5 border border-white/[0.04]" role="group" aria-label={t('analysis.chart.timeRange')}>
+            {timeRanges.map((days) => (
               <button
-                key={r.days}
-                onClick={() => setRange(r.days)}
+                key={days}
+                onClick={() => setRange(days)}
                 className={clsx(
                   'px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-300',
-                  range === r.days
+                  range === days
                     ? 'bg-gradient-to-r from-primary-500/20 to-violet-500/15 text-primary-300 shadow-lg shadow-primary-500/10 border border-primary-500/15'
                     : 'text-dark-400 hover:text-dark-200 hover:bg-white/[0.04]'
                 )}
-                aria-pressed={range === r.days}
+                aria-pressed={range === days}
               >
-                {r.label}
+                {t('analysis.chart.range', { days })}
               </button>
             ))}
           </div>
@@ -191,8 +189,13 @@ export default function AnalyticsChart({
 
       <div className="sr-only" aria-live="polite">
         {currentPoint
-          ? `${title} on ${formatDate(currentPoint.date)} is ${parseFloat(String(currentPoint[dataKey])).toFixed(1)}${unit}`
-          : `${title} chart loaded with ${filteredData.length} data points. Use arrow keys to navigate.`}
+          ? t('analysis.chart.srPoint', {
+              title,
+              date: formatDate(currentPoint.date),
+              value: parseFloat(String(currentPoint[dataKey])).toFixed(1),
+              unit,
+            })
+          : t('analysis.chart.srLoaded', { title, count: filteredData.length })}
       </div>
     </motion.div>
   );

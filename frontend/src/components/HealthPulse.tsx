@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface HealthPulseProps {
   score: number;
@@ -17,12 +18,12 @@ function getScoreColor(score: number): { ring: string; text: string; glow: strin
   return { ring: '#ef4444', text: 'text-red-400', glow: 'shadow-red-500/30', bg: 'bg-red-500/10' };
 }
 
-function getScoreLabel(score: number): string {
-  if (score >= 90) return 'Excellent';
-  if (score >= 80) return 'Good';
-  if (score >= 70) return 'Fair';
-  if (score >= 60) return 'Poor';
-  return 'Critical';
+function getScoreLabelKey(score: number): string {
+  if (score >= 90) return 'cards.pulse.excellent';
+  if (score >= 80) return 'cards.pulse.good';
+  if (score >= 70) return 'cards.pulse.fair';
+  if (score >= 60) return 'cards.pulse.poor';
+  return 'cards.pulse.critical';
 }
 
 const sizes = {
@@ -32,6 +33,7 @@ const sizes = {
 };
 
 export default function HealthPulse({ score, label, size = 'md', showLabel = true, className }: HealthPulseProps) {
+  const { t } = useI18n();
   const config = getScoreColor(score);
   const sizeConfig = sizes[size];
   const circumference = 2 * Math.PI * sizeConfig.radius;
@@ -85,7 +87,7 @@ export default function HealthPulse({ score, label, size = 'md', showLabel = tru
       {showLabel && (
         <div className="text-center">
           {label && <div className="text-[10px] text-dark-400 font-medium">{label}</div>}
-          <div className={clsx('text-[10px] font-semibold', config.text)}>{getScoreLabel(score)}</div>
+          <div className={clsx('text-[10px] font-semibold', config.text)}>{t(getScoreLabelKey(score))}</div>
         </div>
       )}
     </div>

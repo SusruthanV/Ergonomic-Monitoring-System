@@ -5,7 +5,9 @@ import { useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import CommandPalette from './CommandPalette';
 import HealthPulse from './HealthPulse';
+import LanguageSwitcher from './LanguageSwitcher';
 import { useStore } from '../store/useStore';
+import { useI18n } from '../i18n';
 import clsx from 'clsx';
 
 function formatTime(seconds: number): string {
@@ -26,6 +28,7 @@ function BackgroundEffects() {
 
 function TopBar() {
   const { isSessionActive, sessionElapsed, latestScores } = useStore();
+  const { t } = useI18n();
 
   return (
     <div className="h-12 glass flex items-center justify-between px-5 flex-shrink-0 relative z-20">
@@ -56,12 +59,13 @@ function TopBar() {
         )}
 
         <div className="flex items-center gap-2">
+          <LanguageSwitcher compact />
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-dark-800/50 border border-dark-700/30">
             <div className="relative">
               <Wifi className="w-3 h-3 text-secondary-500" />
               <div className="absolute -top-0.5 -right-0.5 w-1 h-1 rounded-full bg-secondary-500 animate-pulse-soft" />
             </div>
-            <span className="text-[10px] text-secondary-400 font-medium">Live</span>
+            <span className="text-[10px] text-secondary-400 font-medium">{t('topbar.live')}</span>
           </div>
         </div>
       </div>
@@ -72,6 +76,7 @@ function TopBar() {
 export default function Layout() {
   const location = useLocation();
   const { isSessionActive, isFullscreen } = useStore();
+  const { t } = useI18n();
 
   return (
     <div className="flex h-screen bg-dark-950 overflow-hidden">
@@ -117,7 +122,7 @@ export default function Layout() {
                   {isSessionActive && (
                     <div className="flex items-center gap-2">
                       <div className="w-1.5 h-1.5 rounded-full bg-secondary-500 shadow-lg shadow-secondary-500/50 animate-pulse-soft" />
-                      <span className="text-secondary-400 text-[11px] font-medium">Session Active</span>
+                      <span className="text-secondary-400 text-[11px] font-medium">{t('topbar.sessionActive')}</span>
                     </div>
                   )}
                   <div className="flex items-center gap-1.5 text-dark-400">
@@ -126,11 +131,11 @@ export default function Layout() {
                   </div>
                 </div>
                 <div className="flex items-center gap-4 whitespace-nowrap">
-                  <span className="text-dark-400">AI-Powered Ergonomic Health</span>
+                  <span className="text-dark-400">{t('topbar.tagline')}</span>
                   <div className="w-px h-3 bg-dark-700/50" />
                   <div className="flex items-center gap-1.5">
                     <div className="w-1.5 h-1.5 rounded-full bg-secondary-500 shadow-lg shadow-secondary-500/50 animate-pulse-soft" />
-                    <span className="text-secondary-400">All Systems</span>
+                    <span className="text-secondary-400">{t('topbar.allSystems')}</span>
                   </div>
                 </div>
               </div>

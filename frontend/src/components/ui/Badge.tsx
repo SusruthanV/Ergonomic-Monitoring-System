@@ -1,5 +1,6 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
+import { useI18n } from '../../i18n';
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'outline';
@@ -66,15 +67,16 @@ export interface StatusBadgeProps {
 }
 
 const statusConfig = {
-  active: { variant: 'success' as const, label: 'Active', dot: true },
-  inactive: { variant: 'default' as const, label: 'Inactive', dot: true },
-  pending: { variant: 'warning' as const, label: 'Pending', dot: true },
-  success: { variant: 'success' as const, label: 'Success', dot: true },
-  error: { variant: 'danger' as const, label: 'Error', dot: true },
-  warning: { variant: 'warning' as const, label: 'Warning', dot: true },
+  active: { variant: 'success' as const, labelKey: 'common.status.active', dot: true },
+  inactive: { variant: 'default' as const, labelKey: 'common.status.inactive', dot: true },
+  pending: { variant: 'warning' as const, labelKey: 'common.status.pending', dot: true },
+  success: { variant: 'success' as const, labelKey: 'common.status.success', dot: true },
+  error: { variant: 'danger' as const, labelKey: 'common.status.error', dot: true },
+  warning: { variant: 'warning' as const, labelKey: 'common.status.warning', dot: true },
 };
 
 export function StatusBadge({ status, size = 'md', className }: StatusBadgeProps) {
   const config = statusConfig[status];
-  return <Badge variant={config.variant} size={size} dot={config.dot} className={className}>{config.label}</Badge>;
+  const { t } = useI18n();
+  return <Badge variant={config.variant} size={size} dot={config.dot} className={className}>{t(config.labelKey)}</Badge>;
 }

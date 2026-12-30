@@ -1,0 +1,26 @@
+﻿const dict: Record<string, string> = {
+  'reports.title': 'റിപ്പോർട്ടുകൾ',
+  'reports.subtitle': 'ഏത് സമയ കാലയളവിനും PDF റിപ്പോർട്ടുകൾ സൃഷ്ടിക്കുക',
+  'reports.reportDownloaded': 'റിപ്പോർട്ട് ഡൗൺലോഡ് ചെയ്തു',
+  'reports.generateFailed': 'റിപ്പോർട്ട് സൃഷ്ടിക്കാനായില്ല',
+  'reports.pdfReport': 'PDF റിപ്പോർട്ട്',
+  'reports.period.1h': 'കഴിഞ്ഞ 1 മണിക്കൂർ',
+  'reports.period.6h': 'കഴിഞ്ഞ 6 മണിക്കൂർ',
+  'reports.period.12h': 'കഴിഞ്ഞ 12 മണിക്കൂർ',
+  'reports.period.1d': 'കഴിഞ്ഞ 1 ദിവസം',
+  'reports.period.3d': 'കഴിഞ്ഞ 3 ദിവസം',
+  'reports.period.7d': 'കഴിഞ്ഞ 7 ദിവസം',
+  'reports.period.14d': 'കഴിഞ്ഞ 14 ദിവസം',
+  'reports.period.1m': 'കഴിഞ്ഞ 1 മാസം',
+  'reports.period.3m': 'കഴിഞ്ഞ 3 മാസം',
+  'reports.period.6m': 'കഴിഞ്ഞ 6 മാസം',
+  'reports.period.1y': 'കഴിഞ്ഞ 1 വർഷം',
+  'reports.period.all': 'എല്ലാ കാലവും',
+  'reports.category.quick': 'വേഗം',
+  'reports.category.daily': 'ദൈനംദിനം',
+  'reports.category.weekly': 'പ്രതിവാരം',
+  'reports.category.monthly': 'പ്രതിമാസം',
+  'reports.category.yearly': 'വാർഷികം',
+};
+
+export default dict;

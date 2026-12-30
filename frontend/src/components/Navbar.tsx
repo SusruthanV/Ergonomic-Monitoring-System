@@ -20,28 +20,30 @@ import {
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { useStore } from '../store/useStore';
+import { useI18n } from '../i18n';
 
 const navItems = [
-  { to: '/', label: 'Home', icon: Home, accent: 'from-blue-400 to-indigo-500' },
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, accent: 'from-violet-400 to-purple-500' },
-  { to: '/analysis', label: 'Analysis', icon: Activity, accent: 'from-emerald-400 to-teal-500' },
-  { to: '/history', label: 'History', icon: Clock, accent: 'from-amber-400 to-orange-500' },
-  { to: '/achievements', label: 'Achievements', icon: Award, accent: 'from-yellow-400 to-amber-500' },
-  { to: '/exercises', label: 'Exercises', icon: Dumbbell, accent: 'from-pink-400 to-rose-500' },
-  { to: '/consultation', label: 'Consultation', icon: Stethoscope, accent: 'from-teal-400 to-emerald-500' },
-  { to: '/assistant', label: 'AI Assistant', icon: Bot, accent: 'from-fuchsia-400 to-purple-500' },
-  { to: '/compare', label: 'Compare', icon: GitCompareArrows, accent: 'from-cyan-400 to-blue-500' },
-  { to: '/reports', label: 'Reports', icon: FileText, accent: 'from-indigo-400 to-blue-500' },
-  { to: '/settings', label: 'Settings', icon: Settings, accent: 'from-slate-400 to-gray-500' },
+  { to: '/', labelKey: 'nav.home', icon: Home, accent: 'from-blue-400 to-indigo-500' },
+  { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, accent: 'from-violet-400 to-purple-500' },
+  { to: '/analysis', labelKey: 'nav.analysis', icon: Activity, accent: 'from-emerald-400 to-teal-500' },
+  { to: '/history', labelKey: 'nav.history', icon: Clock, accent: 'from-amber-400 to-orange-500' },
+  { to: '/achievements', labelKey: 'nav.achievements', icon: Award, accent: 'from-yellow-400 to-amber-500' },
+  { to: '/exercises', labelKey: 'nav.exercises', icon: Dumbbell, accent: 'from-pink-400 to-rose-500' },
+  { to: '/consultation', labelKey: 'nav.consultation', icon: Stethoscope, accent: 'from-teal-400 to-emerald-500' },
+  { to: '/assistant', labelKey: 'nav.assistant', icon: Bot, accent: 'from-fuchsia-400 to-purple-500' },
+  { to: '/compare', labelKey: 'nav.compare', icon: GitCompareArrows, accent: 'from-cyan-400 to-blue-500' },
+  { to: '/reports', labelKey: 'nav.reports', icon: FileText, accent: 'from-indigo-400 to-blue-500' },
+  { to: '/settings', labelKey: 'nav.settings', icon: Settings, accent: 'from-slate-400 to-gray-500' },
 ];
 
 export default function Navbar() {
   const navigate = useNavigate();
   const { user, logout } = useStore();
+  const { t } = useI18n();
 
   const handleLogout = () => {
     logout();
-    toast.success('Logged out successfully');
+    toast.success(t('nav.logoutSuccess'));
     navigate('/login');
   };
 
@@ -66,7 +68,7 @@ export default function Navbar() {
             <span className="gradient-text-premium">Ergo</span>
             <span className="text-dark-50/80">Guard</span>
           </span>
-          <span className="text-[10px] text-dark-400 font-medium tracking-wider uppercase">Ergonomic Health AI</span>
+          <span className="text-[10px] text-dark-400 font-medium tracking-wider uppercase">{t('nav.tagline')}</span>
         </div>
       </div>
 
@@ -111,7 +113,7 @@ export default function Navbar() {
                     )}
                   />
                 </div>
-                <span className="relative z-10 text-[13px]">{item.label}</span>
+                <span className="relative z-10 text-[13px]">{t(item.labelKey)}</span>
                 {isActive && (
                   <motion.div
                     initial={{ scale: 0 }}
@@ -152,7 +154,7 @@ export default function Navbar() {
           <div className="w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-300 group-hover:bg-red-500/10">
             <LogOut className="w-[18px] h-[18px]" />
           </div>
-          <span className="text-[13px]">Sign Out</span>
+          <span className="text-[13px]">{t('nav.signOut')}</span>
         </button>
       </div>
     </nav>

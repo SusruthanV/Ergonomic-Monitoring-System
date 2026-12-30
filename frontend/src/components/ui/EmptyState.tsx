@@ -1,6 +1,7 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
 import { Button } from './Button';
+import { useI18n } from '../../i18n';
 
 export interface EmptyStateProps extends HTMLAttributes<HTMLDivElement> {
   icon?: React.ReactNode;
@@ -69,7 +70,10 @@ export interface ErrorStateProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
-  ({ title = 'Something went wrong', message, onRetry, retryLabel = 'Try again', size = 'md', className = '', ...props }, ref) => {
+  ({ title, message, onRetry, retryLabel, size = 'md', className = '', ...props }, ref) => {
+    const { t } = useI18n();
+    const resolvedTitle = title ?? t('common.error');
+    const resolvedRetryLabel = retryLabel ?? t('common.tryAgain');
     const sizeStyles = {
       sm: 'py-8 px-4',
       md: 'py-12 px-6',
@@ -88,7 +92,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
           </svg>
         </div>
         <h3 className={clsx('empty-state-title', size === 'sm' && 'text-base', size === 'lg' && 'text-xl')}>
-          {title}
+          {resolvedTitle}
         </h3>
         {message && (
           <p className={clsx('empty-state-description', size === 'sm' && 'text-xs', size === 'lg' && 'text-base')}>
@@ -97,7 +101,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
         )}
         {onRetry && (
           <Button variant="primary" onClick={onRetry} size={size === 'sm' ? 'sm' : 'md'}>
-            {retryLabel}
+            {resolvedRetryLabel}
           </Button>
         )}
       </div>

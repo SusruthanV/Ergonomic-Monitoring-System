@@ -1,0 +1,26 @@
+﻿const dict: Record<string, string> = {
+  'reports.title': 'Reports',
+  'reports.subtitle': 'Generate PDF reports for any time period',
+  'reports.reportDownloaded': 'Report downloaded',
+  'reports.generateFailed': 'Failed to generate report',
+  'reports.pdfReport': 'PDF Report',
+  'reports.period.1h': 'Last 1 Hour',
+  'reports.period.6h': 'Last 6 Hours',
+  'reports.period.12h': 'Last 12 Hours',
+  'reports.period.1d': 'Last 1 Day',
+  'reports.period.3d': 'Last 3 Days',
+  'reports.period.7d': 'Last 7 Days',
+  'reports.period.14d': 'Last 14 Days',
+  'reports.period.1m': 'Last 1 Month',
+  'reports.period.3m': 'Last 3 Months',
+  'reports.period.6m': 'Last 6 Months',
+  'reports.period.1y': 'Last 1 Year',
+  'reports.period.all': 'All Time',
+  'reports.category.quick': 'Quick',
+  'reports.category.daily': 'Daily',
+  'reports.category.weekly': 'Weekly',
+  'reports.category.monthly': 'Monthly',
+  'reports.category.yearly': 'Yearly',
+};
+
+export default dict;

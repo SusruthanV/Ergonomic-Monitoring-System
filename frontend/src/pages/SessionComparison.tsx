@@ -15,6 +15,7 @@ import { formatISTShort } from '../utils/dates';
 import ComparisonBar from '../components/ComparisonBar';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
+import { useI18n } from '../i18n';
 
 interface SessionOption {
   id: number;
@@ -24,6 +25,7 @@ interface SessionOption {
 }
 
 export default function SessionComparison() {
+  const { t } = useI18n();
   const [sessions, setSessions] = useState<SessionOption[]>([]);
   const [session1Id, setSession1Id] = useState<number | null>(null);
   const [session2Id, setSession2Id] = useState<number | null>(null);
@@ -45,7 +47,7 @@ export default function SessionComparison() {
         setSession2Id(validSessions[1].id);
       }
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to load sessions');
+      toast.error(err?.message || t('compare.error.loadSessions'));
     } finally {
       setLoading(false);
     }
@@ -57,11 +59,11 @@ export default function SessionComparison() {
 
   const handleCompare = async () => {
     if (!session1Id || !session2Id) {
-      toast.error('Please select two sessions to compare');
+      toast.error(t('compare.error.selectTwo'));
       return;
     }
     if (session1Id === session2Id) {
-      toast.error('Please select two different sessions');
+      toast.error(t('compare.error.selectDifferent'));
       return;
     }
 
@@ -71,7 +73,7 @@ export default function SessionComparison() {
       const data = await api.compareSessions(session1Id, session2Id);
       setComparison(data);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to compare sessions');
+      toast.error(err?.message || t('compare.error.compare'));
     } finally {
       setComparing(false);
     }
@@ -79,8 +81,8 @@ export default function SessionComparison() {
 
   const getSessionLabel = (session: SessionOption) => {
     const date = formatISTShort(session.created_at);
-    const score = session.avg_overall_score?.toFixed(1) || 'N/A';
-    return `${date} (Score: ${score})`;
+    const score = session.avg_overall_score?.toFixed(1) || t('common.notAvailable');
+    return t('compare.sessionOption', { date, score });
   };
 
   if (loading) {
@@ -105,9 +107,9 @@ export default function SessionComparison() {
         <div className="w-20 h-20 rounded-2xl bg-dark-800/50 flex items-center justify-center mb-6">
           <GitCompareArrows className="w-10 h-10 text-dark-400" />
         </div>
-        <h2 className="text-xl font-semibold text-dark-50 mb-2">Not enough sessions</h2>
+        <h2 className="text-xl font-semibold text-dark-50 mb-2">{t('compare.notEnough.title')}</h2>
         <p className="text-sm text-dark-400 max-w-md">
-          You need at least 2 analysis sessions to compare. Complete more sessions to see your improvement over time.
+          {t('compare.notEnough.description')}
         </p>
       </div>
     );
@@ -119,10 +121,10 @@ export default function SessionComparison() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <GitCompareArrows className="w-6 h-6 text-primary-400" />
-          Session Comparison
+          {t('compare.title')}
         </h1>
         <p className="text-sm text-dark-400 mt-1">
-          Compare two sessions to see your improvement
+          {t('compare.subtitle')}
         </p>
       </div>
 
@@ -135,7 +137,7 @@ export default function SessionComparison() {
           className="glass rounded-xl p-4"
         >
           <label className="text-xs text-dark-400 uppercase tracking-wider mb-2 block">
-            Session 1 (Before)
+            {t('compare.session1.before')}
           </label>
           <select
             value={session1Id || ''}
@@ -157,7 +159,7 @@ export default function SessionComparison() {
           className="glass rounded-xl p-4"
         >
           <label className="text-xs text-dark-400 uppercase tracking-wider mb-2 block font-medium">
-            Session 2 (After)
+            {t('compare.session2.after')}
           </label>
           <select
             value={session2Id || ''}
@@ -193,12 +195,12 @@ export default function SessionComparison() {
           {comparing ? (
             <>
               <RefreshCw className="w-4 h-4 animate-spin" />
-              Comparing...
+              {t('compare.comparing')}
             </>
           ) : (
             <>
               <GitCompareArrows className="w-4 h-4" />
-              Compare Sessions
+              {t('compare.compareButton')}
             </>
           )}
         </button>
@@ -224,7 +226,7 @@ export default function SessionComparison() {
               <div className="text-2xl font-bold text-secondary-400">
                 {comparison.summary.improved_count}
               </div>
-              <div className="text-xs text-dark-400 font-medium">Improved</div>
+              <div className="text-xs text-dark-400 font-medium">{t('compare.summary.improved')}</div>
             </motion.div>
 
             <motion.div
@@ -239,7 +241,7 @@ export default function SessionComparison() {
               <div className="text-2xl font-bold text-dark-400">
                 {comparison.summary.unchanged_count}
               </div>
-              <div className="text-xs text-dark-400 font-medium">Unchanged</div>
+              <div className="text-xs text-dark-400 font-medium">{t('compare.summary.unchanged')}</div>
             </motion.div>
 
             <motion.div
@@ -254,7 +256,7 @@ export default function SessionComparison() {
               <div className="text-2xl font-bold text-red-400">
                 {comparison.summary.declined_count}
               </div>
-              <div className="text-xs text-dark-400 font-medium">Declined</div>
+              <div className="text-xs text-dark-400 font-medium">{t('compare.summary.declined')}</div>
             </motion.div>
           </div>
 
@@ -270,18 +272,18 @@ export default function SessionComparison() {
                 <div className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/[0.06] flex items-center justify-center">
                   <Calendar className="w-4 h-4 text-dark-400" />
                 </div>
-                <span className="text-sm font-semibold text-dark-200">Session 1</span>
+                <span className="text-sm font-semibold text-dark-200">{t('compare.session.label1')}</span>
               </div>
               <p className="text-xs text-dark-400 mb-2">{formatISTShort(comparison.session_1.created_at)}</p>
               <div className="flex items-center gap-2 text-xs text-dark-400">
                 <Clock className="w-3.5 h-3.5" />
-                <span>{comparison.session_1.duration_minutes} minutes</span>
+                <span>{t('compare.session.duration', { minutes: comparison.session_1.duration_minutes })}</span>
               </div>
               <div className="mt-3 pt-3 border-t border-dark-800">
                 <div className="text-2xl font-bold text-dark-50">
                   {comparison.session_1.scores.overall.toFixed(1)}
                 </div>
-                <div className="text-xs text-dark-400">Overall Score</div>
+                <div className="text-xs text-dark-400">{t('compare.session.overallScore')}</div>
               </div>
             </motion.div>
 
@@ -295,18 +297,18 @@ export default function SessionComparison() {
                 <div className="w-8 h-8 rounded-lg bg-primary-500/10 flex items-center justify-center">
                   <Calendar className="w-4 h-4 text-primary-400" />
                 </div>
-                <span className="text-sm font-medium text-dark-200">Session 2</span>
+                <span className="text-sm font-medium text-dark-200">{t('compare.session.label2')}</span>
               </div>
               <p className="text-xs text-dark-400 mb-2">{formatISTShort(comparison.session_2.created_at)}</p>
               <div className="flex items-center gap-2 text-xs text-dark-400">
                 <Clock className="w-3.5 h-3.5" />
-                <span>{comparison.session_2.duration_minutes} minutes</span>
+                <span>{t('compare.session.duration', { minutes: comparison.session_2.duration_minutes })}</span>
               </div>
               <div className="mt-3 pt-3 border-t border-dark-800">
                 <div className="text-2xl font-bold text-dark-50">
                   {comparison.session_2.scores.overall.toFixed(1)}
                 </div>
-                <div className="text-xs text-dark-400">Overall Score</div>
+                <div className="text-xs text-dark-400">{t('compare.session.overallScore')}</div>
               </div>
             </motion.div>
           </div>
@@ -319,7 +321,7 @@ export default function SessionComparison() {
           >
             <h2 className="text-lg font-semibold text-dark-50 mb-4 flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-primary-400" />
-              Detailed Comparison
+              {t('compare.details.title')}
             </h2>
           </motion.div>
 
@@ -330,7 +332,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.4 }}
             >
               <ComparisonBar
-                label="Overall Score"
+                label={t('compare.metric.overallScore')}
                 before={comparison.comparison.overall_score.before}
                 after={comparison.comparison.overall_score.after}
                 change={comparison.comparison.overall_score.change}
@@ -346,7 +348,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.45 }}
             >
               <ComparisonBar
-                label="Posture Score"
+                label={t('compare.metric.postureScore')}
                 before={comparison.comparison.posture_score.before}
                 after={comparison.comparison.posture_score.after}
                 change={comparison.comparison.posture_score.change}
@@ -362,7 +364,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.5 }}
             >
               <ComparisonBar
-                label="Eye Blink Score"
+                label={t('compare.metric.eyeBlinkScore')}
                 before={comparison.comparison.eye_blink_score.before}
                 after={comparison.comparison.eye_blink_score.after}
                 change={comparison.comparison.eye_blink_score.change}
@@ -378,7 +380,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.55 }}
             >
               <ComparisonBar
-                label="Disease Risk Score"
+                label={t('compare.metric.diseaseRiskScore')}
                 before={comparison.comparison.disease_risk_score.before}
                 after={comparison.comparison.disease_risk_score.after}
                 change={comparison.comparison.disease_risk_score.change}
@@ -394,7 +396,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.6 }}
             >
               <ComparisonBar
-                label="Neck Angle"
+                label={t('compare.metric.neckAngle')}
                 before={comparison.comparison.neck_angle.before}
                 after={comparison.comparison.neck_angle.after}
                 change={comparison.comparison.neck_angle.change}
@@ -411,7 +413,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.65 }}
             >
               <ComparisonBar
-                label="Shoulder Angle"
+                label={t('compare.metric.shoulderAngle')}
                 before={comparison.comparison.shoulder_angle.before}
                 after={comparison.comparison.shoulder_angle.after}
                 change={comparison.comparison.shoulder_angle.change}
@@ -428,7 +430,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.7 }}
             >
               <ComparisonBar
-                label="Spine Angle"
+                label={t('compare.metric.spineAngle')}
                 before={comparison.comparison.spine_angle.before}
                 after={comparison.comparison.spine_angle.after}
                 change={comparison.comparison.spine_angle.change}
@@ -445,14 +447,14 @@ export default function SessionComparison() {
               transition={{ delay: 0.75 }}
             >
               <ComparisonBar
-                label="Blink Rate"
+                label={t('compare.metric.blinkRate')}
                 before={comparison.comparison.blink_rate.before}
                 after={comparison.comparison.blink_rate.after}
                 change={comparison.comparison.blink_rate.change}
                 percentChange={comparison.comparison.blink_rate.percent_change}
                 improved={comparison.comparison.blink_rate.improved}
                 higherIsBetter={false}
-                unit="/min"
+                unit={`/${t('common.minutes')}`}
               />
             </motion.div>
 
@@ -462,7 +464,7 @@ export default function SessionComparison() {
               transition={{ delay: 0.8 }}
             >
               <ComparisonBar
-                label="Overall Risk Score"
+                label={t('compare.metric.overallRiskScore')}
                 before={comparison.comparison.risk_score.before}
                 after={comparison.comparison.risk_score.after}
                 change={comparison.comparison.risk_score.change}

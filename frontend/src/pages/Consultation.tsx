@@ -27,6 +27,7 @@ import {
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { api } from '../services/api';
+import { useI18n } from '../i18n';
 import AppointmentModal from '../components/AppointmentModal';
 import type {
   Appointment,
@@ -38,46 +39,45 @@ import type {
 } from '../types';
 
 const RADIUS_OPTIONS = [
-  { label: '2 km', value: 2000 },
-  { label: '5 km', value: 5000 },
-  { label: '10 km', value: 10000 },
-  { label: '20 km', value: 20000 },
+  { labelKey: 'consultation.radius.2000', value: 2000 },
+  { labelKey: 'consultation.radius.5000', value: 5000 },
+  { labelKey: 'consultation.radius.10000', value: 10000 },
+  { labelKey: 'consultation.radius.20000', value: 20000 },
 ];
 
-const TYPE_FILTERS: { value: CareFilter; label: string; icon: ElementType }[] = [
-  { value: 'all', label: 'All Care', icon: Compass },
-  { value: 'hospital', label: 'Hospitals', icon: Building2 },
-  { value: 'clinic', label: 'Clinics', icon: Stethoscope },
-  { value: 'doctor', label: 'Doctors', icon: UserRound },
+const TYPE_FILTERS: { value: CareFilter; labelKey: string; icon: ElementType }[] = [
+  { value: 'all', labelKey: 'consultation.filter.all', icon: Compass },
+  { value: 'hospital', labelKey: 'consultation.filter.hospital', icon: Building2 },
+  { value: 'clinic', labelKey: 'consultation.filter.clinic', icon: Stethoscope },
+  { value: 'doctor', labelKey: 'consultation.filter.doctor', icon: UserRound },
 ];
 
 const KIND_META: Record<
   CareKind,
-  { label: string; icon: ElementType; badge: string; iconBg: string }
+  { icon: ElementType; badge: string; iconBg: string }
 > = {
   hospital: {
-    label: 'Hospital',
     icon: Building2,
     badge: 'bg-rose-500/10 text-rose-300 border-rose-500/20',
     iconBg: 'from-rose-500 to-pink-600',
   },
   clinic: {
-    label: 'Clinic',
     icon: Stethoscope,
     badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
     iconBg: 'from-emerald-500 to-teal-600',
   },
   doctor: {
-    label: 'Doctor',
     icon: UserRound,
     badge: 'bg-primary-500/10 text-primary-300 border-primary-500/20',
     iconBg: 'from-primary-500 to-violet-600',
   },
 };
 
-function formatDistance(km: number): string {
-  if (km < 1) return `${Math.round(km * 1000)} m`;
-  return `${km.toFixed(km < 10 ? 1 : 0)} km`;
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+function formatDistance(km: number, t: Translate): string {
+  if (km < 1) return t('consultation.distance.m', { value: Math.round(km * 1000) });
+  return t('consultation.distance.km', { value: km.toFixed(km < 10 ? 1 : 0) });
 }
 
 function prettyUrl(url: string): string {
@@ -88,24 +88,33 @@ function prettyUrl(url: string): string {
   }
 }
 
-const STATUS_META: Record<AppointmentStatus, { label: string; badge: string }> = {
+const STATUS_META: Record<AppointmentStatus, { badge: string }> = {
   pending: {
-    label: 'Pending',
     badge: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
   },
   confirmed: {
-    label: 'Confirmed',
     badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
   },
   cancelled: {
-    label: 'Cancelled',
     badge: 'bg-red-500/10 text-red-300 border-red-500/25',
   },
   completed: {
-    label: 'Completed',
     badge: 'bg-primary-500/10 text-primary-300 border-primary-500/25',
   },
 };
+
+const REASON_KEYS: Record<string, string> = {
+  'Posture Consultation': 'consultation.reason.posture',
+  'Neck or Back Pain': 'consultation.reason.neckBack',
+  'Eye Strain': 'consultation.reason.eyeStrain',
+  'Ergonomic Assessment': 'consultation.reason.ergonomic',
+  Other: 'consultation.reason.other',
+};
+
+function translateReason(reason: string, t: Translate): string {
+  const key = REASON_KEYS[reason];
+  return key ? t(key) : reason;
+}
 
 function localTodayISO(): string {
   const now = new Date();
@@ -126,10 +135,10 @@ function formatAppointmentDate(dateStr: string): string {
   });
 }
 
-function formatAppointmentTime(timeStr: string): string {
+function formatAppointmentTime(timeStr: string, t: Translate): string {
   const [hours, minutes] = timeStr.split(':').map(Number);
   if (Number.isNaN(hours) || Number.isNaN(minutes)) return timeStr;
-  const period = hours >= 12 ? 'PM' : 'AM';
+  const period = hours >= 12 ? t('consultation.time.pm') : t('consultation.time.am');
   const hour12 = hours % 12 || 12;
   return `${hour12}:${String(minutes).padStart(2, '0')} ${period}`;
 }
@@ -150,7 +159,9 @@ function CareCard({
   index: number;
   onBook: (place: CarePlace) => void;
 }) {
-  const meta = KIND_META[place.kind] || KIND_META.clinic;
+  const { t } = useI18n();
+  const kind = KIND_META[place.kind] ? place.kind : 'clinic';
+  const meta = KIND_META[kind];
   const Icon = meta.icon;
   const phoneHref = place.phone ? `tel:${place.phone.replace(/[^+\d]/g, '')}` : null;
 
@@ -181,11 +192,11 @@ function CareCard({
                 meta.badge
               )}
             >
-              {meta.label}
+              {t(`consultation.kind.${kind}`)}
             </span>
             {place.emergency && (
               <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-red-500/10 text-red-300 border-red-500/25 flex items-center gap-1">
-                <Siren className="w-2.5 h-2.5" /> Emergency
+                <Siren className="w-2.5 h-2.5" /> {t('consultation.emergency')}
               </span>
             )}
             {place.specialty && (
@@ -197,9 +208,9 @@ function CareCard({
         </div>
         <div className="text-right flex-shrink-0">
           <div className="text-sm font-bold text-primary-300">
-            {formatDistance(place.distance_km)}
+            {formatDistance(place.distance_km, t)}
           </div>
-          <div className="text-[10px] text-dark-400">away</div>
+          <div className="text-[10px] text-dark-400">{t('consultation.away')}</div>
         </div>
       </div>
 
@@ -250,7 +261,7 @@ function CareCard({
           className="btn-primary flex-1 py-2.5 text-xs gap-1.5"
         >
           <CalendarPlus className="w-3.5 h-3.5" />
-          Book Appointment
+          {t('consultation.bookAppointment')}
         </button>
         <a
           href={place.directions_url}
@@ -259,13 +270,13 @@ function CareCard({
           className="btn-secondary py-2.5 px-4 text-xs gap-1.5"
         >
           <Navigation className="w-3.5 h-3.5" />
-          Directions
+          {t('consultation.directions')}
         </a>
         {phoneHref && (
           <a
             href={phoneHref}
-            aria-label={`Call ${place.name}`}
-            title="Call"
+            aria-label={t('consultation.callPlace', { name: place.name })}
+            title={t('consultation.call')}
             className="btn-secondary py-2.5 px-3"
           >
             <Phone className="w-3.5 h-3.5" />
@@ -289,7 +300,12 @@ function AppointmentCard({
   onCancel: (appointment: Appointment) => void;
   onDelete: (appointment: Appointment) => void;
 }) {
-  const meta = STATUS_META[appointment.status] || STATUS_META.pending;
+  const { t } = useI18n();
+  const status = STATUS_META[appointment.status] ? appointment.status : 'pending';
+  const meta = STATUS_META[status];
+  const kindLabel = KIND_META[appointment.place_kind]
+    ? t(`consultation.kind.${appointment.place_kind}`)
+    : appointment.place_kind;
   const phoneHref = appointment.place_phone
     ? `tel:${appointment.place_phone.replace(/[^+\d]/g, '')}`
     : null;
@@ -306,7 +322,7 @@ function AppointmentCard({
             {appointment.place_name}
           </h3>
           <p className="text-[11px] text-dark-400 capitalize truncate">
-            {appointment.place_kind}
+            {kindLabel}
             {appointment.place_address ? ` · ${appointment.place_address}` : ''}
           </p>
         </div>
@@ -316,7 +332,7 @@ function AppointmentCard({
             meta.badge
           )}
         >
-          {meta.label}
+          {t(`consultation.status.${status}`)}
         </span>
       </div>
 
@@ -327,16 +343,17 @@ function AppointmentCard({
         </span>
         <span className="flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-primary-400" />
-          {formatAppointmentTime(appointment.appointment_time)}
+          {formatAppointmentTime(appointment.appointment_time, t)}
         </span>
       </div>
 
       <p className="text-xs text-dark-300">
-        <span className="text-dark-400">Reason:</span> {appointment.reason}
+        <span className="text-dark-400">{t('consultation.reasonLabel')}</span>{' '}
+        {translateReason(appointment.reason, t)}
       </p>
       {appointment.notes && (
         <p className="text-xs text-dark-400 mt-1 whitespace-pre-line break-words">
-          <span className="text-dark-500">Notes:</span> {appointment.notes}
+          <span className="text-dark-500">{t('consultation.notesLabel')}</span> {appointment.notes}
         </p>
       )}
 
@@ -348,12 +365,12 @@ function AppointmentCard({
           className="btn-secondary py-1.5 px-3 text-[11px]"
         >
           <Navigation className="w-3 h-3" />
-          Directions
+          {t('consultation.directions')}
         </a>
         {phoneHref && (
           <a href={phoneHref} className="btn-secondary py-1.5 px-3 text-[11px]">
             <Phone className="w-3 h-3" />
-            Call
+            {t('consultation.call')}
           </a>
         )}
         {isUpcoming ? (
@@ -364,7 +381,7 @@ function AppointmentCard({
             className="btn-ghost py-1.5 px-3 text-[11px] text-amber-300 hover:text-amber-200 ml-auto"
           >
             <Ban className="w-3 h-3" />
-            {busy ? 'Cancelling...' : 'Cancel'}
+            {busy ? t('consultation.cancelling') : t('common.cancel')}
           </button>
         ) : (
           <button
@@ -374,7 +391,7 @@ function AppointmentCard({
             className="btn-ghost py-1.5 px-3 text-[11px] text-red-300 hover:text-red-200 ml-auto"
           >
             <Trash2 className="w-3 h-3" />
-            {busy ? 'Removing...' : 'Remove'}
+            {busy ? t('consultation.removing') : t('common.remove')}
           </button>
         )}
       </div>
@@ -383,8 +400,9 @@ function AppointmentCard({
 }
 
 export default function Consultation() {
+  const { t } = useI18n();
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
-  const [locationLabel, setLocationLabel] = useState('Location not set');
+  const [locationLabel, setLocationLabel] = useState('');
   const [locating, setLocating] = useState(false);
   const [query, setQuery] = useState('');
   const [geocoding, setGeocoding] = useState(false);
@@ -419,14 +437,14 @@ export default function Consultation() {
       } catch (err: any) {
         if (requestIdRef.current !== requestId) return;
         setData(null);
-        setError(err?.message || 'Failed to find nearby care. Please try again.');
+        setError(err?.message || t('consultation.errors.findFailed'));
       } finally {
         if (requestIdRef.current === requestId) {
           setLoading(false);
         }
       }
     },
-    []
+    [t]
   );
 
   useEffect(() => {
@@ -452,11 +470,11 @@ export default function Consultation() {
   const handleAppointmentCreated = (appointment: Appointment) => {
     setAppointments((prev) => sortAppointments([...prev, appointment]));
     setBookingPlace(null);
-    toast.success('Appointment request submitted');
+    toast.success(t('consultation.toast.requestSubmitted'));
   };
 
   const handleCancelAppointment = async (appointment: Appointment) => {
-    if (!window.confirm(`Cancel your appointment request at ${appointment.place_name}?`)) return;
+    if (!window.confirm(t('consultation.confirmCancel', { name: appointment.place_name }))) return;
     setBusyAppointmentId(appointment.id);
     try {
       const res = await api.cancelAppointment(appointment.id);
@@ -466,23 +484,23 @@ export default function Consultation() {
           sortAppointments(prev.map((item) => (item.id === updated.id ? updated : item)))
         );
       }
-      toast.success('Appointment cancelled');
+      toast.success(t('consultation.toast.cancelled'));
     } catch (err: any) {
-      toast.error(err?.message || 'Unable to cancel appointment');
+      toast.error(err?.message || t('consultation.errors.cancelFailed'));
     } finally {
       setBusyAppointmentId(null);
     }
   };
 
   const handleDeleteAppointment = async (appointment: Appointment) => {
-    if (!window.confirm('Remove this appointment from your list?')) return;
+    if (!window.confirm(t('consultation.confirmRemove'))) return;
     setBusyAppointmentId(appointment.id);
     try {
       await api.deleteAppointment(appointment.id);
       setAppointments((prev) => prev.filter((item) => item.id !== appointment.id));
-      toast.success('Appointment removed');
+      toast.success(t('consultation.toast.removed'));
     } catch (err: any) {
-      toast.error(err?.message || 'Unable to remove appointment');
+      toast.error(err?.message || t('consultation.errors.removeFailed'));
     } finally {
       setBusyAppointmentId(null);
     }
@@ -490,7 +508,7 @@ export default function Consultation() {
 
   const handleUseMyLocation = useCallback(() => {
     if (!('geolocation' in navigator)) {
-      toast.error('Geolocation is not supported by this browser. Search by city or PIN code instead.');
+      toast.error(t('consultation.errors.geoUnsupported'));
       return;
     }
     setLocating(true);
@@ -514,15 +532,15 @@ export default function Consultation() {
       (geoError) => {
         setLocating(false);
         const messages: Record<number, string> = {
-          1: 'Location permission denied. Allow location access or search by city / PIN code.',
-          2: 'Your location is currently unavailable. Try searching by city or PIN code.',
-          3: 'Location request timed out. Please try again or search by city / PIN code.',
+          1: t('consultation.geo.denied'),
+          2: t('consultation.geo.unavailable'),
+          3: t('consultation.geo.timeout'),
         };
-        toast.error(messages[geoError.code] || 'Unable to get your location.');
+        toast.error(messages[geoError.code] || t('consultation.errors.geoFailed'));
       },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
     );
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!navigator.geolocation || !navigator.permissions?.query) return;
@@ -544,7 +562,7 @@ export default function Consultation() {
     e.preventDefault();
     const trimmed = query.trim();
     if (trimmed.length < 2) {
-      toast.error('Enter a city, area, or PIN code to search.');
+      toast.error(t('consultation.errors.enterLocation'));
       return;
     }
     setGeocoding(true);
@@ -552,7 +570,7 @@ export default function Consultation() {
       const res = await api.geocodeLocation(trimmed);
       const first = res?.results?.[0];
       if (!first) {
-        toast.error(`No location found for "${trimmed}". Try a nearby city or PIN code.`);
+        toast.error(t('consultation.errors.noLocation', { query: trimmed }));
         return;
       }
       labelTokenRef.current += 1;
@@ -560,14 +578,18 @@ export default function Consultation() {
       setCoords({ lat: first.lat, lon: first.lon });
       setQuery('');
     } catch (err: any) {
-      toast.error(err?.message || 'Unable to find that location.');
+      toast.error(err?.message || t('consultation.errors.locationFailed'));
     } finally {
       setGeocoding(false);
     }
   };
 
   const results = data?.results ?? [];
-  const radiusLabel = RADIUS_OPTIONS.find((opt) => opt.value === radius)?.label ?? `${radius / 1000} km`;
+  const radiusOption = RADIUS_OPTIONS.find((opt) => opt.value === radius);
+  const radiusLabel = radiusOption
+    ? t(radiusOption.labelKey)
+    : t('consultation.distance.km', { value: radius / 1000 });
+  const displayLocation = locationLabel || t('consultation.locationNotSet');
   const todayISO = localTodayISO();
   const isUpcomingAppointment = (appointment: Appointment) =>
     (appointment.status === 'pending' || appointment.status === 'confirmed') &&
@@ -585,10 +607,10 @@ export default function Consultation() {
       >
         <h1 className="text-2xl font-bold text-dark-50 flex items-center gap-3">
           <Stethoscope className="w-6 h-6 text-primary-400" />
-          Consultation &amp; Nearby Care
+          {t('consultation.title')}
         </h1>
         <p className="text-sm text-dark-400 mt-1">
-          Find hospitals, clinics, and doctors near you for a professional ergonomic consultation.
+          {t('consultation.subtitle')}
         </p>
       </motion.div>
 
@@ -606,13 +628,13 @@ export default function Consultation() {
             </div>
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-wider text-dark-400 font-semibold">
-                Current location
+                {t('consultation.currentLocation')}
               </p>
               <p
                 className="text-sm font-semibold text-dark-50 truncate"
-                title={locationLabel}
+                title={displayLocation}
               >
-                {locationLabel}
+                {displayLocation}
               </p>
             </div>
           </div>
@@ -627,7 +649,7 @@ export default function Consultation() {
             ) : (
               <LocateFixed className="w-4 h-4" />
             )}
-            {locating ? 'Locating...' : 'Use my location'}
+            {locating ? t('consultation.locating') : t('consultation.useMyLocation')}
           </button>
         </div>
 
@@ -640,9 +662,9 @@ export default function Consultation() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Or enter city, area, or PIN code..."
+              placeholder={t('consultation.locationPlaceholder')}
               className="input-premium pl-11"
-              aria-label="Search location by city, area, or PIN code"
+              aria-label={t('consultation.locationSearchAria')}
               autoComplete="off"
             />
           </div>
@@ -656,13 +678,13 @@ export default function Consultation() {
             ) : (
               <Search className="w-4 h-4" />
             )}
-            {geocoding ? 'Searching...' : 'Find Care'}
+            {geocoding ? t('consultation.searching') : t('consultation.findCare')}
           </button>
         </form>
 
         <p className="text-[11px] text-dark-400 mt-3 flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5" />
-          Your location is used only to find nearby care and is never stored.
+          {t('consultation.privacyNote')}
         </p>
       </motion.div>
 
@@ -690,14 +712,14 @@ export default function Consultation() {
                 )}
               >
                 <Icon className="w-3.5 h-3.5" />
-                {filter.label}
+                {t(filter.labelKey)}
               </button>
             );
           })}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] text-dark-400 font-medium uppercase tracking-wider">
-            Radius
+            {t('consultation.radiusLabel')}
           </span>
           <div className="flex gap-1.5">
             {RADIUS_OPTIONS.map((opt) => (
@@ -712,7 +734,7 @@ export default function Consultation() {
                     : 'glass text-dark-400 hover:text-dark-200'
                 )}
               >
-                {opt.label}
+                {t(opt.labelKey)}
               </button>
             ))}
           </div>
@@ -730,9 +752,9 @@ export default function Consultation() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 className="text-sm font-semibold text-dark-50 flex items-center gap-2">
               <CalendarDays className="w-4 h-4 text-primary-400" />
-              My Appointments
+              {t('consultation.myAppointments')}
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-500/10 text-primary-300 border border-primary-500/20">
-                {upcomingAppointments.length} upcoming
+                {t('consultation.upcomingCount', { count: upcomingAppointments.length })}
               </span>
             </h2>
             {historyAppointments.length > 0 && (
@@ -741,7 +763,9 @@ export default function Consultation() {
                 onClick={() => setShowHistory((prev) => !prev)}
                 className="btn-ghost text-xs px-3 py-1.5"
               >
-                {showHistory ? 'Hide' : 'Show'} past &amp; cancelled ({historyAppointments.length})
+                {t(showHistory ? 'consultation.hideHistory' : 'consultation.showHistory', {
+                  count: historyAppointments.length,
+                })}
               </button>
             )}
           </div>
@@ -761,15 +785,14 @@ export default function Consultation() {
             </div>
           ) : (
             <div className="glass rounded-xl px-4 py-3 text-xs text-dark-400">
-              No upcoming appointments. Click &ldquo;Book Appointment&rdquo; on any care provider
-              below to request a new visit.
+              {t('consultation.noUpcoming')}
             </div>
           )}
 
           {showHistory && historyAppointments.length > 0 && (
             <div className="mt-4">
               <p className="text-[11px] uppercase tracking-wider text-dark-400 font-semibold mb-2">
-                Past &amp; cancelled
+                {t('consultation.pastCancelled')}
               </p>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {historyAppointments.map((appointment) => (
@@ -793,9 +816,14 @@ export default function Consultation() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <p className="text-sm text-dark-300">
             <span className="font-semibold text-dark-50">{data.count}</span>{' '}
-            {data.count === 1 ? 'place' : 'places'} found near{' '}
-            <span className="font-medium text-primary-300">{locationLabel}</span> within{' '}
-            {radiusLabel}
+            {t(
+              data.count === 1
+                ? 'consultation.results.placeOne'
+                : 'consultation.results.placeMany'
+            )}{' '}
+            {t('consultation.results.foundNear')}{' '}
+            <span className="font-medium text-primary-300">{displayLocation}</span>{' '}
+            {t('consultation.results.within', { radius: radiusLabel })}
           </p>
           <button
             type="button"
@@ -803,7 +831,7 @@ export default function Consultation() {
             className="btn-ghost text-xs px-3 py-1.5 gap-1.5"
           >
             <RefreshCw className={clsx('w-3.5 h-3.5', loading && 'animate-spin')} />
-            Refresh
+            {t('common.refresh')}
           </button>
         </div>
       )}
@@ -828,7 +856,7 @@ export default function Consultation() {
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
           <h3 className="text-lg font-semibold text-dark-50 mb-2">
-            Couldn&apos;t load nearby care
+            {t('consultation.errorTitle')}
           </h3>
           <p className="text-sm text-dark-400 max-w-md mx-auto mb-5">{error}</p>
           {coords && (
@@ -838,7 +866,7 @@ export default function Consultation() {
               className="btn-secondary px-5 py-2.5 text-sm mx-auto"
             >
               <RefreshCw className="w-4 h-4" />
-              Try again
+              {t('common.tryAgain')}
             </button>
           )}
         </motion.div>
@@ -856,18 +884,28 @@ export default function Consultation() {
             <Stethoscope className="w-8 h-8 text-primary-400" />
           </div>
           <h3 className="text-lg font-bold text-dark-50 mb-2">
-            Find trusted care near you
+            {t('consultation.emptyTitle')}
           </h3>
           <p className="text-sm text-dark-400 max-w-lg mx-auto mb-6">
-            Share your location or search by city to discover hospitals, clinics, and doctors
-            around you. Use the results to book a consultation for posture, neck, back, or eye
-            strain concerns.
+            {t('consultation.emptyDesc')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto text-left">
             {[
-              { step: '1', title: 'Set your location', text: 'Use GPS or type a city / PIN code' },
-              { step: '2', title: 'Choose a filter', text: 'Hospitals, clinics, or doctors' },
-              { step: '3', title: 'Get directions', text: 'Call or open maps in one tap' },
+              {
+                step: '1',
+                title: t('consultation.steps.location.title'),
+                text: t('consultation.steps.location.text'),
+              },
+              {
+                step: '2',
+                title: t('consultation.steps.filter.title'),
+                text: t('consultation.steps.filter.text'),
+              },
+              {
+                step: '3',
+                title: t('consultation.steps.directions.title'),
+                text: t('consultation.steps.directions.text'),
+              },
             ].map((item) => (
               <div key={item.step} className="glass rounded-xl p-4">
                 <div className="w-7 h-7 rounded-lg bg-primary-500/10 text-primary-300 flex items-center justify-center text-xs font-bold mb-2">
@@ -892,11 +930,10 @@ export default function Consultation() {
             <MapPin className="w-7 h-7 text-dark-400" />
           </div>
           <h3 className="text-lg font-semibold text-dark-50 mb-2">
-            No {careType === 'all' ? 'care providers' : `${careType}s`} found nearby
+            {t(`consultation.noResults.${careType}`)}
           </h3>
           <p className="text-sm text-dark-400 max-w-md mx-auto mb-5">
-            Try increasing the search radius, switching the care type to &ldquo;All Care&rdquo;,
-            or searching a nearby city.
+            {t('consultation.noResults.desc')}
           </p>
           <button
             type="button"
@@ -907,7 +944,7 @@ export default function Consultation() {
             className="btn-secondary px-5 py-2.5 text-sm mx-auto"
           >
             <RefreshCw className="w-4 h-4" />
-            Widen search to 10 km
+            {t('consultation.widenSearch')}
           </button>
         </motion.div>
       )}
@@ -931,11 +968,13 @@ export default function Consultation() {
         <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
         <div className="text-[11px] text-dark-400 leading-relaxed">
           <p>
-            {data?.disclaimer ||
-              'Directory data comes from OpenStreetMap and may be incomplete or outdated. Call ahead to confirm availability and timings. In an emergency, contact your local emergency services immediately.'}
+            {data?.disclaimer || t('consultation.disclaimerFallback')}
           </p>
           <p className="mt-1">
-            Data source: {data?.source || 'OpenStreetMap'} · {data?.attribution || '© OpenStreetMap contributors'}
+            {t('consultation.dataSource', {
+              source: data?.source || 'OpenStreetMap',
+              attribution: data?.attribution || '© OpenStreetMap contributors',
+            })}
           </p>
         </div>
       </div>

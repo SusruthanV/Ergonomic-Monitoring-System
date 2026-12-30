@@ -26,11 +26,12 @@ import {
 } from 'lucide-react';
 import PremiumParticles from '../components/PremiumParticles';
 import AnimatedNumber from '../components/AnimatedNumber';
+import { useI18n } from '../i18n';
 
 const features: {
   icon: LucideIcon;
-  title: string;
-  description: string;
+  titleKey: string;
+  descriptionKey: string;
   gradient: string;
   glow: string;
   color: string;
@@ -39,8 +40,8 @@ const features: {
 }[] = [
   {
     icon: Activity,
-    title: 'Posture Analysis',
-    description: 'Real-time tracking of neck, shoulder, and spine angles with AI-powered feedback on your sitting posture.',
+    titleKey: 'home.feature.posture.title',
+    descriptionKey: 'home.feature.posture.description',
     gradient: 'from-blue-500 to-indigo-600',
     glow: 'shadow-blue-500/25',
     color: 'text-blue-400',
@@ -48,8 +49,8 @@ const features: {
   },
   {
     icon: Eye,
-    title: 'Eye Blink Detection',
-    description: 'Monitor blink rate and EAR values to prevent digital eye strain and computer vision syndrome.',
+    titleKey: 'home.feature.blink.title',
+    descriptionKey: 'home.feature.blink.description',
     gradient: 'from-emerald-500 to-teal-600',
     glow: 'shadow-emerald-500/25',
     color: 'text-emerald-400',
@@ -57,8 +58,8 @@ const features: {
   },
   {
     icon: Shield,
-    title: 'Disease Prediction',
-    description: 'Early risk assessment for cervical spondylosis, carpal tunnel, text neck, and other conditions.',
+    titleKey: 'home.feature.disease.title',
+    descriptionKey: 'home.feature.disease.description',
     gradient: 'from-amber-500 to-orange-600',
     glow: 'shadow-amber-500/25',
     color: 'text-amber-400',
@@ -66,8 +67,8 @@ const features: {
   },
   {
     icon: Award,
-    title: 'Smart Scoring',
-    description: 'Comprehensive ergonomic scoring with personalized recommendations for improvement.',
+    titleKey: 'home.feature.scoring.title',
+    descriptionKey: 'home.feature.scoring.description',
     gradient: 'from-pink-500 to-rose-600',
     glow: 'shadow-pink-500/25',
     color: 'text-pink-400',
@@ -75,8 +76,8 @@ const features: {
   },
   {
     icon: Stethoscope,
-    title: 'Nearby Care Finder',
-    description: 'Locate the nearest hospitals, clinics, and doctors based on your location for professional consultation.',
+    titleKey: 'home.feature.care.title',
+    descriptionKey: 'home.feature.care.description',
     gradient: 'from-teal-500 to-emerald-600',
     glow: 'shadow-teal-500/25',
     color: 'text-teal-400',
@@ -85,8 +86,8 @@ const features: {
   },
   {
     icon: Bot,
-    title: 'AI Health Assistant',
-    description: 'Chat with an AI assistant that explains your scores, risks, and recommends next steps using your latest analysis data.',
+    titleKey: 'home.feature.assistant.title',
+    descriptionKey: 'home.feature.assistant.description',
     gradient: 'from-fuchsia-500 to-purple-600',
     glow: 'shadow-fuchsia-500/25',
     color: 'text-fuchsia-400',
@@ -96,25 +97,25 @@ const features: {
 ];
 
 const stats = [
-  { label: 'Sessions Analyzed', value: 1247, icon: Zap, color: 'text-blue-400', bg: 'bg-blue-500/10', suffix: '+' },
-  { label: 'Avg Posture Score', value: 94.2, icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/10', suffix: '%', decimals: 1 },
-  { label: 'Disease Types', value: 12, icon: Shield, color: 'text-amber-400', bg: 'bg-amber-500/10' },
-  { label: 'Active Users', value: 8500, icon: Users, color: 'text-pink-400', bg: 'bg-pink-500/10', suffix: '+' },
+  { labelKey: 'home.stats.sessions', value: 1247, icon: Zap, color: 'text-blue-400', bg: 'bg-blue-500/10', suffix: '+' },
+  { labelKey: 'home.stats.avgPosture', value: 94.2, icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/10', suffix: '%', decimals: 1 },
+  { labelKey: 'home.stats.diseases', value: 12, icon: Shield, color: 'text-amber-400', bg: 'bg-amber-500/10' },
+  { labelKey: 'home.stats.users', value: 8500, icon: Users, color: 'text-pink-400', bg: 'bg-pink-500/10', suffix: '+' },
 ];
 
 const capabilities = [
-  { icon: Brain, label: 'AI-Powered Analysis', description: 'Computer vision models trained on thousands of posture samples' },
-  { icon: Globe, label: 'Real-time Processing', description: 'Instant feedback with WebSocket-powered live analysis' },
-  { icon: Lock, label: 'Privacy First', description: 'All analysis runs locally - your data never leaves your device' },
-  { icon: BarChart3, label: 'Advanced Analytics', description: 'Track trends, compare sessions, and generate detailed reports' },
-  { icon: Smartphone, label: 'Works Everywhere', description: 'Desktop, tablet, and mobile responsive design' },
-  { icon: Heart, label: 'Health Focused', description: 'Disease risk prediction and personalized exercise recommendations' },
+  { icon: Brain, labelKey: 'home.capability.ai.title', descriptionKey: 'home.capability.ai.description' },
+  { icon: Globe, labelKey: 'home.capability.realtime.title', descriptionKey: 'home.capability.realtime.description' },
+  { icon: Lock, labelKey: 'home.capability.privacy.title', descriptionKey: 'home.capability.privacy.description' },
+  { icon: BarChart3, labelKey: 'home.capability.analytics.title', descriptionKey: 'home.capability.analytics.description' },
+  { icon: Smartphone, labelKey: 'home.capability.everywhere.title', descriptionKey: 'home.capability.everywhere.description' },
+  { icon: Heart, labelKey: 'home.capability.health.title', descriptionKey: 'home.capability.health.description' },
 ];
 
 const testimonials = [
-  { name: 'Dr. Sarah Chen', role: 'Ergonomics Specialist', text: 'ErgoGuard has revolutionized how we monitor workplace ergonomics. The real-time feedback is incredible.' },
-  { name: 'Marcus Webb', role: 'Software Engineer', text: 'I used to have chronic neck pain from coding. ErgoGuard helped me fix my posture in just 2 weeks.' },
-  { name: 'Lisa Park', role: 'Product Designer', text: 'The disease risk predictions are spot-on. I caught early signs of carpal tunnel before it became serious.' },
+  { name: 'Dr. Sarah Chen', roleKey: 'home.testimonial.chen.role', textKey: 'home.testimonial.chen.text' },
+  { name: 'Marcus Webb', roleKey: 'home.testimonial.webb.role', textKey: 'home.testimonial.webb.text' },
+  { name: 'Lisa Park', roleKey: 'home.testimonial.park.role', textKey: 'home.testimonial.park.text' },
 ];
 
 const containerVariants = {
@@ -132,6 +133,7 @@ const itemVariants = {
 
 export default function Home() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 500], [0, 150]);
   const heroOpacity = useTransform(scrollY, [0, 400], [1, 0]);
@@ -166,7 +168,7 @@ export default function Home() {
               <div className="w-6 h-6 rounded-full bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center shadow-lg shadow-primary-500/30">
                 <Sparkles className="w-3 h-3 text-white" />
               </div>
-              <span className="text-xs font-semibold tracking-wider text-primary-300">AI-POWERED ERGONOMIC MONITORING</span>
+              <span className="text-xs font-semibold tracking-wider text-primary-300">{t('home.hero.badge')}</span>
               <div className="w-1.5 h-1.5 rounded-full bg-secondary-400 animate-pulse-soft" />
             </motion.div>
 
@@ -187,7 +189,7 @@ export default function Home() {
               transition={{ duration: 0.6, delay: 0.35 }}
               className="text-xl md:text-2xl text-dark-200 max-w-3xl mx-auto mb-3 font-semibold"
             >
-              Your Complete Ergonomic Health Companion
+              {t('home.hero.subtitle')}
             </motion.p>
 
             <motion.p
@@ -196,8 +198,7 @@ export default function Home() {
               transition={{ duration: 0.6, delay: 0.45 }}
               className="text-base text-dark-400 max-w-2xl mx-auto mb-10 leading-relaxed"
             >
-              Real-time posture analysis, eye blink detection, and disease risk prediction powered by computer vision AI.
-              Protect your health while you work.
+              {t('home.hero.description')}
             </motion.p>
 
             {/* CTA Buttons */}
@@ -212,7 +213,7 @@ export default function Home() {
                 className="btn-glow px-10 py-4 text-base group"
               >
                 <Zap className="w-5 h-5" />
-                Start Free Analysis
+                {t('home.hero.startAnalysis')}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
               <button
@@ -220,7 +221,7 @@ export default function Home() {
                 className="btn-secondary px-10 py-4 text-base group"
               >
                 <Play className="w-4 h-4" />
-                View Dashboard
+                {t('home.hero.viewDashboard')}
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
             </motion.div>
@@ -234,19 +235,19 @@ export default function Home() {
             >
               <div className="flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-secondary-400" />
-                <span>100% Free</span>
+                <span>{t('home.hero.free')}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-secondary-400" />
-                <span>No Installation</span>
+                <span>{t('home.hero.noInstall')}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-secondary-400" />
-                <span>Privacy First</span>
+                <span>{t('home.hero.privacyFirst')}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-secondary-400" />
-                <span>Instant Results</span>
+                <span>{t('home.hero.instant')}</span>
               </div>
             </motion.div>
           </motion.div>
@@ -262,7 +263,7 @@ export default function Home() {
       >
         {stats.map((stat) => (
           <motion.div
-            key={stat.label}
+            key={stat.labelKey}
             variants={itemVariants}
             whileHover={{ y: -4, scale: 1.02 }}
             className="glass-card-premium text-center group cursor-default"
@@ -278,7 +279,7 @@ export default function Home() {
                 duration={2}
               />
             </div>
-            <div className="text-xs text-dark-400 font-medium">{stat.label}</div>
+            <div className="text-xs text-dark-400 font-medium">{t(stat.labelKey)}</div>
           </motion.div>
         ))}
       </motion.div>
@@ -294,20 +295,20 @@ export default function Home() {
         <motion.div variants={itemVariants} className="text-center mb-12">
           <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-4 text-xs font-semibold text-primary-300 tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
-            POWERFUL FEATURES
+            {t('home.features.badge')}
           </span>
           <h2 className="text-3xl md:text-4xl font-bold text-dark-50 mb-4">
-            Everything you need for <span className="gradient-text-premium">ergonomic health</span>
+            {t('home.features.titlePrefix')}{t('home.features.titlePrefix') && ' '}<span className="gradient-text-premium">{t('home.features.titleHighlight')}</span>{t('home.features.titleSuffix')}
           </h2>
           <p className="text-dark-400 max-w-2xl mx-auto">
-            Comprehensive AI-powered analysis to keep you healthy and productive throughout your workday.
+            {t('home.features.description')}
           </p>
         </motion.div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {features.map((feature, i) => (
             <motion.div
-              key={feature.title}
+              key={feature.titleKey}
               variants={itemVariants}
               whileHover={{ y: -8, scale: 1.02 }}
               onClick={() => feature.to && navigate(feature.to)}
@@ -316,10 +317,10 @@ export default function Home() {
               <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 shadow-lg ${feature.glow} group-hover:shadow-xl group-hover:scale-110 transition-all duration-400`}>
                 <feature.icon className="w-8 h-8 text-white" />
               </div>
-              <h3 className="text-lg font-bold text-dark-50 mb-3">{feature.title}</h3>
-              <p className="text-sm text-dark-400 leading-relaxed mb-5">{feature.description}</p>
+              <h3 className="text-lg font-bold text-dark-50 mb-3">{t(feature.titleKey)}</h3>
+              <p className="text-sm text-dark-400 leading-relaxed mb-5">{t(feature.descriptionKey)}</p>
               <div className="flex items-center gap-1.5 text-xs font-semibold text-primary-400 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                Learn more <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                {t('common.learnMore')} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
             </motion.div>
           ))}
@@ -336,17 +337,17 @@ export default function Home() {
       >
         <motion.div variants={itemVariants} className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-dark-50 mb-4">
-            Built with <span className="gradient-text-premium">cutting-edge technology</span>
+            {t('home.capabilities.titlePrefix')}{t('home.capabilities.titlePrefix') && ' '}<span className="gradient-text-premium">{t('home.capabilities.titleHighlight')}</span>{t('home.capabilities.titleSuffix')}
           </h2>
           <p className="text-dark-400 max-w-2xl mx-auto">
-            Powered by MediaPipe, TensorFlow, and advanced computer vision algorithms.
+            {t('home.capabilities.description')}
           </p>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {capabilities.map((cap, i) => (
             <motion.div
-              key={cap.label}
+              key={cap.labelKey}
               variants={itemVariants}
               whileHover={{ y: -4 }}
               className="glass-card-premium flex items-start gap-4 group"
@@ -355,8 +356,8 @@ export default function Home() {
                 <cap.icon className="w-5 h-5 text-primary-400" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-dark-50 mb-1">{cap.label}</h3>
-                <p className="text-xs text-dark-400 leading-relaxed">{cap.description}</p>
+                <h3 className="text-sm font-bold text-dark-50 mb-1">{t(cap.labelKey)}</h3>
+                <p className="text-xs text-dark-400 leading-relaxed">{t(cap.descriptionKey)}</p>
               </div>
             </motion.div>
           ))}
@@ -373,14 +374,14 @@ export default function Home() {
       >
         <motion.div variants={itemVariants} className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-dark-50 mb-4">
-            Trusted by <span className="gradient-text-premium">professionals</span>
+            {t('home.testimonials.titlePrefix')}{t('home.testimonials.titlePrefix') && ' '}<span className="gradient-text-premium">{t('home.testimonials.titleHighlight')}</span>{t('home.testimonials.titleSuffix')}
           </h2>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {testimonials.map((t, i) => (
+          {testimonials.map((testimonial, i) => (
             <motion.div
-              key={t.name}
+              key={testimonial.name}
               variants={itemVariants}
               whileHover={{ y: -4 }}
               className="glass-card-premium group"
@@ -390,14 +391,14 @@ export default function Home() {
                   <Star key={j} className="w-4 h-4 text-amber-400 fill-amber-400" />
                 ))}
               </div>
-              <p className="text-sm text-dark-300 leading-relaxed mb-6">"{t.text}"</p>
+              <p className="text-sm text-dark-300 leading-relaxed mb-6">"{t(testimonial.textKey)}"</p>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500/20 to-violet-500/20 flex items-center justify-center border border-primary-500/10">
-                  <span className="text-sm font-bold text-primary-400">{t.name[0]}</span>
+                  <span className="text-sm font-bold text-primary-400">{testimonial.name[0]}</span>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-dark-50">{t.name}</p>
-                  <p className="text-[11px] text-dark-400">{t.role}</p>
+                  <p className="text-sm font-semibold text-dark-50">{testimonial.name}</p>
+                  <p className="text-[11px] text-dark-400">{t(testimonial.roleKey)}</p>
                 </div>
               </div>
             </motion.div>
@@ -422,10 +423,10 @@ export default function Home() {
               <Brain className="w-10 h-10 text-white" />
             </div>
             <h2 className="text-3xl md:text-4xl font-bold text-dark-50 mb-4">
-              Ready to transform your <span className="gradient-text-premium">ergonomic health</span>?
+              {t('home.cta.titlePrefix')}{t('home.cta.titlePrefix') && ' '}<span className="gradient-text-premium">{t('home.cta.titleHighlight')}</span>{t('home.cta.titleSuffix')}
             </h2>
             <p className="text-dark-400 max-w-xl mx-auto mb-8">
-              Join thousands of users who have already improved their posture and reduced health risks with ErgoGuard.
+              {t('home.cta.description')}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <button
@@ -433,7 +434,7 @@ export default function Home() {
                 className="btn-glow px-10 py-4 text-base group"
               >
                 <Zap className="w-5 h-5" />
-                Get Started Now
+                {t('home.cta.getStarted')}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
               <button
@@ -441,7 +442,7 @@ export default function Home() {
                 className="btn-secondary px-10 py-4 text-base"
               >
                 <BarChart3 className="w-4 h-4" />
-                Explore Dashboard
+                {t('home.cta.exploreDashboard')}
               </button>
             </div>
           </div>
