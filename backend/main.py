@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from database import init_db, get_session, User, UserSession, PostureRecord, EyeBlinkRecord, DiseaseRiskRecord, ScoreAggregate
 from routes.auth import get_current_user
-from routes import analysis_router, history_router, dashboard_router, auth_router, achievements_router, reports_router, exercises_router, consultation_router, appointments_router, assistant_router, privacy_router
+from routes import analysis_router, history_router, dashboard_router, auth_router, achievements_router, reports_router, exercises_router, consultation_router, appointments_router, saved_providers_router, emergency_card_router, assistant_router, privacy_router
 
 
 @asynccontextmanager
@@ -46,6 +46,8 @@ app.include_router(reports_router)
 app.include_router(exercises_router)
 app.include_router(consultation_router)
 app.include_router(appointments_router)
+app.include_router(saved_providers_router)
+app.include_router(emergency_card_router)
 app.include_router(assistant_router)
 app.include_router(privacy_router)
 

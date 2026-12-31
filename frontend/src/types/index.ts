@@ -150,6 +150,61 @@ export interface CarePlace {
   osm_url: string;
 }
 
+export interface SavedCareProvider {
+  saved_id: number;
+  id: string;
+  name: string;
+  kind: CareKind;
+  specialty: string | null;
+  address: string | null;
+  phone: string | null;
+  website: string | null;
+  opening_hours: string | null;
+  emergency: boolean;
+  operator: string | null;
+  lat: number;
+  lon: number;
+  distance_km?: number;
+  maps_url: string;
+  directions_url: string;
+  osm_url: string;
+  saved_at: string | null;
+}
+
+export interface SavedCareProviderPayload {
+  place_id: string;
+  name: string;
+  kind: CareKind;
+  specialty: string | null;
+  address: string | null;
+  phone: string | null;
+  website: string | null;
+  opening_hours: string | null;
+  emergency: boolean;
+  operator: string | null;
+  lat: number;
+  lon: number;
+}
+
+export interface EmergencyContact {
+  name: string;
+  relationship: string | null;
+  phone: string;
+}
+
+export interface EmergencyCardData {
+  full_name: string | null;
+  blood_group: string | null;
+  date_of_birth: string | null;
+  allergies: string | null;
+  medical_conditions: string | null;
+  medications: string | null;
+  emergency_contacts: EmergencyContact[];
+  updated_at: string | null;
+}
+
+export type EmergencyCardPayload = Omit<EmergencyCardData, 'updated_at'>;
+
 export interface NearbyCareResponse {
   location: { lat: number; lon: number };
   radius_m: number;

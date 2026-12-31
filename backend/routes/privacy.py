@@ -12,9 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import (
     Appointment,
     DiseaseRiskRecord,
+    EmergencyCard,
     EyeBlinkRecord,
     PostureRecord,
     PrivacySettings,
+    SavedCareProvider,
     ScoreAggregate,
     User,
     UserAchievement,
@@ -68,6 +70,44 @@ def _serialize_appointment(appointment: Appointment) -> dict:
         "status": appointment.status,
         "created_at": _iso(appointment.created_at),
         "updated_at": _iso(appointment.updated_at),
+    }
+
+
+def _serialize_saved_provider(provider: SavedCareProvider) -> dict:
+    return {
+        "saved_id": provider.id,
+        "place_id": provider.place_id,
+        "name": provider.name,
+        "kind": provider.kind,
+        "specialty": provider.specialty,
+        "address": provider.address,
+        "phone": provider.phone,
+        "website": provider.website,
+        "opening_hours": provider.opening_hours,
+        "emergency": provider.emergency,
+        "operator": provider.operator,
+        "lat": provider.lat,
+        "lon": provider.lon,
+        "saved_at": _iso(provider.created_at),
+    }
+
+
+def _serialize_emergency_card(card: EmergencyCard) -> dict:
+    try:
+        contacts = json.loads(card.emergency_contacts or "[]")
+    except (TypeError, ValueError):
+        contacts = []
+    if not isinstance(contacts, list):
+        contacts = []
+    return {
+        "full_name": card.full_name,
+        "blood_group": card.blood_group,
+        "date_of_birth": card.date_of_birth,
+        "allergies": card.allergies,
+        "medical_conditions": card.medical_conditions,
+        "medications": card.medications,
+        "emergency_contacts": contacts,
+        "updated_at": _iso(card.updated_at),
     }
 
 
@@ -126,10 +166,16 @@ async def _counts(db: AsyncSession, user_id: int) -> dict:
         .select_from(UserAchievement)
         .where(UserAchievement.user_id == user_id)
     )
+    saved_providers = await db.execute(
+        select(func.count())
+        .select_from(SavedCareProvider)
+        .where(SavedCareProvider.user_id == user_id)
+    )
     return {
         "sessions": int(sessions.scalar() or 0),
         "appointments": int(appointments.scalar() or 0),
         "achievements": int(achievements.scalar() or 0),
+        "saved_providers": int(saved_providers.scalar() or 0),
     }
 
 
@@ -143,6 +189,15 @@ async def _build_export(db: AsyncSession, user: User) -> dict:
         .order_by(Appointment.created_at.desc())
     )
     appointments = list(appointments_result.scalars().all())
+
+    saved_providers_result = await db.execute(
+        select(SavedCareProvider)
+        .where(SavedCareProvider.user_id == user.id)
+        .order_by(SavedCareProvider.created_at.desc())
+    )
+    saved_providers = list(saved_providers_result.scalars().all())
+
+    emergency_card = await db.get(EmergencyCard, user.id)
 
     achievements_result = await db.execute(
         select(UserAchievement)
@@ -252,6 +307,10 @@ async def _build_export(db: AsyncSession, user: User) -> dict:
         },
         "privacy_settings": _serialize_settings(settings_row),
         "appointments": [_serialize_appointment(a) for a in appointments],
+        "saved_providers": [_serialize_saved_provider(p) for p in saved_providers],
+        "emergency_card": (
+            _serialize_emergency_card(emergency_card) if emergency_card else None
+        ),
         "achievements": [
             {"badge_id": item.badge_id, "earned_at": _iso(item.earned_at)}
             for item in achievements
@@ -386,6 +445,12 @@ async def clear_user_data(
     appointment_result = await db.execute(
         delete(Appointment).where(Appointment.user_id == user.id)
     )
+    saved_providers_result = await db.execute(
+        delete(SavedCareProvider).where(SavedCareProvider.user_id == user.id)
+    )
+    emergency_card_result = await db.execute(
+        delete(EmergencyCard).where(EmergencyCard.user_id == user.id)
+    )
     achievement_result = await db.execute(
         delete(UserAchievement).where(UserAchievement.user_id == user.id)
     )
@@ -396,6 +461,8 @@ async def clear_user_data(
         "deleted": {
             "sessions": len(session_ids),
             "appointments": int(appointment_result.rowcount or 0),
+            "saved_providers": int(saved_providers_result.rowcount or 0),
+            "emergency_card": int(emergency_card_result.rowcount or 0),
             "achievements": int(achievement_result.rowcount or 0),
         },
     }
@@ -419,6 +486,10 @@ async def delete_account(
     session_ids = list(session_result.scalars().all())
     await _delete_sessions(db, session_ids)
     await db.execute(delete(Appointment).where(Appointment.user_id == user.id))
+    await db.execute(
+        delete(SavedCareProvider).where(SavedCareProvider.user_id == user.id)
+    )
+    await db.execute(delete(EmergencyCard).where(EmergencyCard.user_id == user.id))
     await db.execute(
         delete(UserAchievement).where(UserAchievement.user_id == user.id)
     )

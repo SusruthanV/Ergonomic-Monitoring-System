@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Settings as SettingsIcon,
@@ -20,6 +20,8 @@ import {
   FileJson,
   FileSpreadsheet,
   Loader2,
+  HeartPulse,
+  Plus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
@@ -28,9 +30,58 @@ import { api } from '../services/api';
 import { useI18n } from '../i18n';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 
+const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const MAX_EMERGENCY_CONTACTS = 5;
+
+interface EmergencyContactForm {
+  name: string;
+  relationship: string;
+  phone: string;
+}
+
+interface EmergencyCardForm {
+  full_name: string;
+  blood_group: string;
+  date_of_birth: string;
+  allergies: string;
+  medical_conditions: string;
+  medications: string;
+  emergency_contacts: EmergencyContactForm[];
+}
+
+const EMPTY_EMERGENCY_FORM: EmergencyCardForm = {
+  full_name: '',
+  blood_group: '',
+  date_of_birth: '',
+  allergies: '',
+  medical_conditions: '',
+  medications: '',
+  emergency_contacts: [],
+};
+
+function emergencyFormFromCard(card: any): EmergencyCardForm {
+  const source = card || {};
+  return {
+    full_name: source.full_name || '',
+    blood_group: source.blood_group || '',
+    date_of_birth: source.date_of_birth || '',
+    allergies: source.allergies || '',
+    medical_conditions: source.medical_conditions || '',
+    medications: source.medications || '',
+    emergency_contacts: Array.isArray(source.emergency_contacts)
+      ? source.emergency_contacts.map((contact: any) => ({
+          name: contact?.name || '',
+          relationship: contact?.relationship || '',
+          phone: contact?.phone || '',
+        }))
+      : [],
+  };
+}
+
 export default function Settings() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const lastThemeClick = useRef<number>(0);
   const firstClickTheme = useRef<'dark' | 'light' | null>(null);
   const theme = useStore((s) => s.theme);
@@ -51,8 +102,15 @@ export default function Settings() {
   const [dataRetention, setDataRetention] = useState(90);
   const [storeHistory, setStoreHistory] = useState(true);
   const [allowAiProcessing, setAllowAiProcessing] = useState(true);
-  const [privacyCounts, setPrivacyCounts] = useState({ sessions: 0, appointments: 0, achievements: 0 });
+  const [privacyCounts, setPrivacyCounts] = useState({
+    sessions: 0,
+    appointments: 0,
+    achievements: 0,
+    saved_providers: 0,
+  });
   const [privacyLoading, setPrivacyLoading] = useState(true);
+  const [emergency, setEmergency] = useState<EmergencyCardForm>(EMPTY_EMERGENCY_FORM);
+  const [emergencyLoading, setEmergencyLoading] = useState(true);
   const [exporting, setExporting] = useState<'json' | 'csv' | null>(null);
   const [saving, setSaving] = useState(false);
   const [clearingData, setClearingData] = useState(false);
@@ -67,6 +125,23 @@ export default function Settings() {
     firstClickTheme.current = null;
   }, [theme]);
 
+  useLayoutEffect(() => {
+    if (location.hash !== '#emergency') return;
+    const target = document.getElementById('settings-emergency');
+    if (!target) return;
+    const container = target.closest('.overflow-y-auto') as HTMLElement | null;
+    if (container) {
+      const offset =
+        target.getBoundingClientRect().top -
+        container.getBoundingClientRect().top +
+        container.scrollTop -
+        16;
+      container.scrollTop = Math.max(offset, 0);
+    } else {
+      target.scrollIntoView({ block: 'start' });
+    }
+  }, [location.hash]);
+
   useEffect(() => {
     let active = true;
     api.fetchPrivacySettings()
@@ -76,7 +151,9 @@ export default function Settings() {
         setDataRetention(privacy.data_retention_days ?? 90);
         setStoreHistory(privacy.store_history ?? true);
         setAllowAiProcessing(privacy.allow_ai_processing ?? true);
-        setPrivacyCounts(res?.counts || { sessions: 0, appointments: 0, achievements: 0 });
+        setPrivacyCounts(
+          res?.counts || { sessions: 0, appointments: 0, achievements: 0, saved_providers: 0 }
+        );
       })
       .catch(() => {
         if (active) toast.error(t('settings.privacy.loadFailed'));
@@ -89,22 +166,112 @@ export default function Settings() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    api.fetchEmergencyCard()
+      .then((res) => {
+        if (!active) return;
+        setEmergency(emergencyFormFromCard(res?.card));
+      })
+      .catch(() => {
+        if (active) toast.error(t('settings.emergency.loadFailed'));
+      })
+      .finally(() => {
+        if (active) setEmergencyLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const markUnsaved = () => setSaved(false);
 
+  const updateEmergencyField = (
+    field: 'full_name' | 'blood_group' | 'date_of_birth' | 'allergies' | 'medical_conditions' | 'medications',
+    value: string
+  ) => {
+    setEmergency((prev) => ({ ...prev, [field]: value }));
+    markUnsaved();
+  };
+
+  const updateEmergencyContact = (
+    index: number,
+    field: keyof EmergencyContactForm,
+    value: string
+  ) => {
+    setEmergency((prev) => ({
+      ...prev,
+      emergency_contacts: prev.emergency_contacts.map((contact, i) =>
+        i === index ? { ...contact, [field]: value } : contact
+      ),
+    }));
+    markUnsaved();
+  };
+
+  const addEmergencyContact = () => {
+    setEmergency((prev) => {
+      if (prev.emergency_contacts.length >= MAX_EMERGENCY_CONTACTS) return prev;
+      return {
+        ...prev,
+        emergency_contacts: [
+          ...prev.emergency_contacts,
+          { name: '', relationship: '', phone: '' },
+        ],
+      };
+    });
+    markUnsaved();
+  };
+
+  const removeEmergencyContact = (index: number) => {
+    setEmergency((prev) => ({
+      ...prev,
+      emergency_contacts: prev.emergency_contacts.filter((_, i) => i !== index),
+    }));
+    markUnsaved();
+  };
+
   const handleSave = async () => {
+    const contacts = emergency.emergency_contacts
+      .map((contact) => ({
+        name: contact.name.trim(),
+        relationship: contact.relationship.trim(),
+        phone: contact.phone.trim(),
+      }))
+      .filter((contact) => contact.name || contact.relationship || contact.phone);
+    if (contacts.some((contact) => !contact.name || !contact.phone)) {
+      toast.error(t('settings.emergency.contactError'));
+      return;
+    }
+
     setSaving(true);
     try {
-      const res = await api.updatePrivacySettings({
-        store_history: storeHistory,
-        allow_ai_processing: allowAiProcessing,
-        data_retention_days: dataRetention,
-      });
+      const [res, emergencyRes] = await Promise.all([
+        api.updatePrivacySettings({
+          store_history: storeHistory,
+          allow_ai_processing: allowAiProcessing,
+          data_retention_days: dataRetention,
+        }),
+        api.updateEmergencyCard({
+          full_name: emergency.full_name.trim() || null,
+          blood_group: emergency.blood_group || null,
+          date_of_birth: emergency.date_of_birth || null,
+          allergies: emergency.allergies.trim() || null,
+          medical_conditions: emergency.medical_conditions.trim() || null,
+          medications: emergency.medications.trim() || null,
+          emergency_contacts: contacts.map((contact) => ({
+            name: contact.name,
+            relationship: contact.relationship || null,
+            phone: contact.phone,
+          })),
+        }),
+      ]);
       if (res?.settings) {
         setDataRetention(res.settings.data_retention_days ?? dataRetention);
         setStoreHistory(res.settings.store_history ?? storeHistory);
         setAllowAiProcessing(res.settings.allow_ai_processing ?? allowAiProcessing);
       }
       if (res?.counts) setPrivacyCounts(res.counts);
+      if (emergencyRes?.card) setEmergency(emergencyFormFromCard(emergencyRes.card));
       toast.success(t('settings.savedToast'));
       setSaved(true);
     } catch (err: any) {
@@ -135,6 +302,8 @@ export default function Settings() {
         data_retention_days: 90,
       });
       if (res?.counts) setPrivacyCounts(res.counts);
+      const emergencyRes = await api.fetchEmergencyCard();
+      setEmergency(emergencyFormFromCard(emergencyRes?.card));
     } catch {
       // Local preferences are still reset even if the privacy update fails.
     }
@@ -158,7 +327,8 @@ export default function Settings() {
     setClearingData(true);
     try {
       await api.clearHealthData();
-      setPrivacyCounts({ sessions: 0, appointments: 0, achievements: 0 });
+      setPrivacyCounts({ sessions: 0, appointments: 0, achievements: 0, saved_providers: 0 });
+      setEmergency(EMPTY_EMERGENCY_FORM);
       setSessions([]);
       resetSessionData();
       setConfirmClearData(false);
@@ -295,6 +465,177 @@ export default function Settings() {
               />
             </button>
           </label>
+        </div>
+      ),
+    },
+    {
+      id: 'emergency',
+      icon: HeartPulse,
+      title: t('settings.emergency.title'),
+      description: t('settings.emergency.description'),
+      content: emergencyLoading ? (
+        <div className="glass rounded-xl px-4 py-3 text-xs text-dark-400 flex items-center gap-2">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          {t('common.loading')}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-dark-400 mb-1.5 block font-medium">
+                {t('settings.emergency.fullName')}
+              </label>
+              <input
+                type="text"
+                value={emergency.full_name}
+                onChange={(e) => updateEmergencyField('full_name', e.target.value)}
+                placeholder={t('settings.emergency.fullNamePlaceholder')}
+                maxLength={255}
+                className="input-premium"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-dark-400 mb-1.5 block font-medium">
+                  {t('settings.emergency.bloodGroup')}
+                </label>
+                <select
+                  value={emergency.blood_group}
+                  onChange={(e) => updateEmergencyField('blood_group', e.target.value)}
+                  className="input-premium appearance-none cursor-pointer"
+                >
+                  <option value="">{t('settings.emergency.bloodUnknown')}</option>
+                  {BLOOD_GROUPS.map((group) => (
+                    <option key={group} value={group}>{group}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-dark-400 mb-1.5 block font-medium">
+                  {t('settings.emergency.dateOfBirth')}
+                </label>
+                <input
+                  type="date"
+                  value={emergency.date_of_birth}
+                  onChange={(e) => updateEmergencyField('date_of_birth', e.target.value)}
+                  max={new Date().toISOString().split('T')[0]}
+                  className="input-premium"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-xs text-dark-400 mb-1.5 block font-medium">
+                {t('settings.emergency.allergies')}
+              </label>
+              <textarea
+                value={emergency.allergies}
+                onChange={(e) => updateEmergencyField('allergies', e.target.value)}
+                placeholder={t('settings.emergency.allergiesPlaceholder')}
+                maxLength={2000}
+                rows={2}
+                className="input-premium resize-none"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-dark-400 mb-1.5 block font-medium">
+                {t('settings.emergency.conditions')}
+              </label>
+              <textarea
+                value={emergency.medical_conditions}
+                onChange={(e) => updateEmergencyField('medical_conditions', e.target.value)}
+                placeholder={t('settings.emergency.conditionsPlaceholder')}
+                maxLength={2000}
+                rows={2}
+                className="input-premium resize-none"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-dark-400 mb-1.5 block font-medium">
+                {t('settings.emergency.medications')}
+              </label>
+              <textarea
+                value={emergency.medications}
+                onChange={(e) => updateEmergencyField('medications', e.target.value)}
+                placeholder={t('settings.emergency.medicationsPlaceholder')}
+                maxLength={2000}
+                rows={2}
+                className="input-premium resize-none"
+              />
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-white/[0.06]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <h4 className="text-sm font-medium text-dark-50">
+                {t('settings.emergency.contactsTitle')}
+              </h4>
+              <button
+                type="button"
+                onClick={addEmergencyContact}
+                disabled={emergency.emergency_contacts.length >= MAX_EMERGENCY_CONTACTS}
+                className="px-3 py-1.5 rounded-lg bg-primary-500/10 border border-primary-500/20 text-primary-400 text-xs font-medium hover:bg-primary-500/20 transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {t('settings.emergency.addContact')}
+              </button>
+            </div>
+            <p className="text-[11px] text-dark-400 mb-2">
+              {t('settings.emergency.contactsHint')}
+            </p>
+            <div className="space-y-2">
+              {emergency.emergency_contacts.map((contact, index) => (
+                <div
+                  key={index}
+                  className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]"
+                >
+                  <input
+                    type="text"
+                    value={contact.name}
+                    onChange={(e) => updateEmergencyContact(index, 'name', e.target.value)}
+                    placeholder={t('settings.emergency.contactName')}
+                    aria-label={t('settings.emergency.contactName')}
+                    maxLength={120}
+                    className="input-premium py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={contact.relationship}
+                    onChange={(e) => updateEmergencyContact(index, 'relationship', e.target.value)}
+                    placeholder={t('settings.emergency.contactRelationship')}
+                    aria-label={t('settings.emergency.contactRelationship')}
+                    maxLength={80}
+                    className="input-premium py-2 text-xs"
+                  />
+                  <input
+                    type="tel"
+                    value={contact.phone}
+                    onChange={(e) => updateEmergencyContact(index, 'phone', e.target.value)}
+                    placeholder={t('settings.emergency.contactPhone')}
+                    aria-label={t('settings.emergency.contactPhone')}
+                    maxLength={40}
+                    className="input-premium py-2 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeEmergencyContact(index)}
+                    aria-label={t('settings.emergency.removeContact')}
+                    title={t('settings.emergency.removeContact')}
+                    className="p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all flex items-center justify-center"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            {emergency.emergency_contacts.length >= MAX_EMERGENCY_CONTACTS && (
+              <p className="text-[11px] text-amber-300 mt-2">
+                {t('settings.emergency.maxContacts', { count: MAX_EMERGENCY_CONTACTS })}
+              </p>
+            )}
+          </div>
         </div>
       ),
     },
@@ -441,6 +782,7 @@ export default function Settings() {
                     sessions: privacyCounts.sessions,
                     appointments: privacyCounts.appointments,
                     achievements: privacyCounts.achievements,
+                    saved_providers: privacyCounts.saved_providers,
                   })}
             </span>
           </div>
@@ -554,6 +896,7 @@ export default function Settings() {
         {sections.map((section, i) => (
           <motion.div
             key={section.id}
+            id={`settings-${section.id}`}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}

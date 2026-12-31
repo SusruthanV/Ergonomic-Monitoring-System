@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useI18n } from '../i18n';
-import type { Appointment, CarePlace } from '../types';
+import type { Appointment, CarePlace, SavedCareProvider } from '../types';
 
 const REASONS = [
   { value: 'Posture Consultation', labelKey: 'consultation.reason.posture' },
@@ -37,7 +37,7 @@ function toLocalISO(value: Date): string {
 }
 
 interface AppointmentModalProps {
-  place: CarePlace;
+  place: CarePlace | SavedCareProvider;
   onClose: () => void;
   onCreated: (appointment: Appointment) => void;
 }
@@ -112,9 +112,11 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
   const kindMeta = KIND_META[kind];
   const KindIcon = kindMeta.icon;
   const distanceLabel =
-    place.distance_km < 1
-      ? t('consultation.distance.m', { value: Math.round(place.distance_km * 1000) })
-      : t('consultation.distance.km', { value: place.distance_km.toFixed(1) });
+    typeof place.distance_km === 'number'
+      ? place.distance_km < 1
+        ? t('consultation.distance.m', { value: Math.round(place.distance_km * 1000) })
+        : t('consultation.distance.km', { value: place.distance_km.toFixed(1) })
+      : null;
 
   return (
     <motion.div
@@ -155,10 +157,14 @@ export default function AppointmentModal({ place, onClose, onCreated }: Appointm
             </h2>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px] text-dark-400">
               <span>{t(`consultation.kind.${kind}`)}</span>
-              <span>·</span>
-              <span>
-                {distanceLabel} {t('consultation.away')}
-              </span>
+              {distanceLabel && (
+                <>
+                  <span>·</span>
+                  <span>
+                    {distanceLabel} {t('consultation.away')}
+                  </span>
+                </>
+              )}
               {place.address && (
                 <>
                   <span>·</span>

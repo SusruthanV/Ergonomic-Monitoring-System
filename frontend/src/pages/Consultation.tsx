@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ElementType, FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Stethoscope,
@@ -23,19 +24,28 @@ import {
   CalendarPlus,
   Trash2,
   Ban,
+  Bookmark,
+  BookmarkCheck,
+  HeartPulse,
+  Droplet,
+  Activity,
+  Pill,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { api } from '../services/api';
 import { useI18n } from '../i18n';
 import AppointmentModal from '../components/AppointmentModal';
+import EmergencyCardModal from '../components/EmergencyCardModal';
 import type {
   Appointment,
   AppointmentStatus,
   CareFilter,
   CareKind,
   CarePlace,
+  EmergencyCardData,
   NearbyCareResponse,
+  SavedCareProvider,
 } from '../types';
 
 const RADIUS_OPTIONS = [
@@ -153,17 +163,26 @@ function sortAppointments(items: Appointment[]): Appointment[] {
 function CareCard({
   place,
   index,
+  isSaved,
+  saving,
   onBook,
+  onToggleSave,
 }: {
-  place: CarePlace;
+  place: CarePlace | SavedCareProvider;
   index: number;
-  onBook: (place: CarePlace) => void;
+  isSaved: boolean;
+  saving: boolean;
+  onBook: (place: CarePlace | SavedCareProvider) => void;
+  onToggleSave: (place: CarePlace | SavedCareProvider) => void;
 }) {
   const { t } = useI18n();
   const kind = KIND_META[place.kind] ? place.kind : 'clinic';
   const meta = KIND_META[kind];
   const Icon = meta.icon;
   const phoneHref = place.phone ? `tel:${place.phone.replace(/[^+\d]/g, '')}` : null;
+  const saveLabel = t(isSaved ? 'consultation.unsaveProvider' : 'consultation.saveProvider', {
+    name: place.name,
+  });
 
   return (
     <motion.div
@@ -206,11 +225,37 @@ function CareCard({
             )}
           </div>
         </div>
-        <div className="text-right flex-shrink-0">
-          <div className="text-sm font-bold text-primary-300">
-            {formatDistance(place.distance_km, t)}
-          </div>
-          <div className="text-[10px] text-dark-400">{t('consultation.away')}</div>
+        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+          {typeof place.distance_km === 'number' && (
+            <div className="text-right">
+              <div className="text-sm font-bold text-primary-300">
+                {formatDistance(place.distance_km, t)}
+              </div>
+              <div className="text-[10px] text-dark-400">{t('consultation.away')}</div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => onToggleSave(place)}
+            disabled={saving}
+            aria-label={saveLabel}
+            title={saveLabel}
+            className={clsx(
+              'p-2 rounded-xl border transition-all duration-200',
+              isSaved
+                ? 'bg-primary-500/15 text-primary-300 border-primary-500/30 hover:bg-primary-500/20'
+                : 'glass text-dark-400 hover:text-primary-300',
+              saving && 'opacity-60 cursor-wait'
+            )}
+          >
+            {saving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : isSaved ? (
+              <BookmarkCheck className="w-4 h-4 fill-current" />
+            ) : (
+              <Bookmark className="w-4 h-4" />
+            )}
+          </button>
         </div>
       </div>
 
@@ -401,6 +446,7 @@ function AppointmentCard({
 
 export default function Consultation() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [locationLabel, setLocationLabel] = useState('');
   const [locating, setLocating] = useState(false);
@@ -412,8 +458,14 @@ export default function Consultation() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
-  const [bookingPlace, setBookingPlace] = useState<CarePlace | null>(null);
+  const [bookingPlace, setBookingPlace] = useState<CarePlace | SavedCareProvider | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [savedProviders, setSavedProviders] = useState<SavedCareProvider[]>([]);
+  const [savedLoading, setSavedLoading] = useState(true);
+  const [savingProviderId, setSavingProviderId] = useState<string | null>(null);
+  const [emergencyCard, setEmergencyCard] = useState<EmergencyCardData | null>(null);
+  const [emergencyLoading, setEmergencyLoading] = useState(true);
+  const [showEmergencyCard, setShowEmergencyCard] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [busyAppointmentId, setBusyAppointmentId] = useState<number | null>(null);
   const requestIdRef = useRef(0);
@@ -462,6 +514,28 @@ export default function Consultation() {
         }
       })
       .catch(() => {});
+    api
+      .fetchSavedProviders()
+      .then((res) => {
+        if (active) {
+          setSavedProviders((res?.providers || []) as SavedCareProvider[]);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSavedLoading(false);
+      });
+    api
+      .fetchEmergencyCard()
+      .then((res) => {
+        if (active) {
+          setEmergencyCard((res?.card || null) as EmergencyCardData | null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setEmergencyLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -503,6 +577,47 @@ export default function Consultation() {
       toast.error(err?.message || t('consultation.errors.removeFailed'));
     } finally {
       setBusyAppointmentId(null);
+    }
+  };
+
+  const handleToggleSave = async (place: CarePlace | SavedCareProvider) => {
+    const existing = savedProviders.find((provider) => provider.id === place.id);
+    setSavingProviderId(place.id);
+    try {
+      if (existing) {
+        await api.removeSavedProvider(existing.saved_id);
+        setSavedProviders((prev) =>
+          prev.filter((provider) => provider.saved_id !== existing.saved_id)
+        );
+        toast.success(t('consultation.toast.providerRemoved'));
+      } else {
+        const res = await api.saveCareProvider({
+          place_id: place.id,
+          name: place.name,
+          kind: place.kind,
+          specialty: place.specialty ?? null,
+          address: place.address ?? null,
+          phone: place.phone ?? null,
+          website: place.website ?? null,
+          opening_hours: place.opening_hours ?? null,
+          emergency: place.emergency ?? false,
+          operator: place.operator ?? null,
+          lat: place.lat,
+          lon: place.lon,
+        });
+        const saved = res?.provider as SavedCareProvider | undefined;
+        if (saved) {
+          setSavedProviders((prev) => [
+            saved,
+            ...prev.filter((provider) => provider.id !== saved.id),
+          ]);
+        }
+        toast.success(t('consultation.toast.providerSaved'));
+      }
+    } catch (err: any) {
+      toast.error(err?.message || t('consultation.errors.saveProviderFailed'));
+    } finally {
+      setSavingProviderId(null);
     }
   };
 
@@ -585,6 +700,11 @@ export default function Consultation() {
   };
 
   const results = data?.results ?? [];
+  const savedByPlaceId = new Map(savedProviders.map((provider) => [provider.id, provider]));
+  const emergencyProviders = savedProviders.filter((provider) => provider.emergency);
+  const emergencyContacts = emergencyCard?.emergency_contacts ?? [];
+  const hasEmergencyCard = Boolean(emergencyCard?.updated_at);
+  const emergencyNone = t('consultation.emergencyCard.none');
   const radiusOption = RADIUS_OPTIONS.find((opt) => opt.value === radius);
   const radiusLabel = radiusOption
     ? t(radiusOption.labelKey)
@@ -739,6 +859,277 @@ export default function Consultation() {
             ))}
           </div>
         </div>
+      </motion.div>
+
+      {/* Emergency Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.105 }}
+        className="mb-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="text-sm font-semibold text-dark-50 flex items-center gap-2">
+            <HeartPulse className="w-4 h-4 text-red-400" />
+            {t('consultation.emergencyCard.title')}
+          </h2>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/settings#emergency')}
+              className="btn-ghost text-xs px-3 py-1.5"
+            >
+              {t('consultation.emergencyCard.edit')}
+            </button>
+            {hasEmergencyCard && emergencyCard && (
+              <button
+                type="button"
+                onClick={() => setShowEmergencyCard(true)}
+                className="btn-secondary text-xs px-3 py-1.5"
+              >
+                <HeartPulse className="w-3.5 h-3.5" />
+                {t('consultation.emergencyCard.view')}
+              </button>
+            )}
+          </div>
+        </div>
+        {emergencyLoading ? (
+          <div className="glass rounded-xl px-4 py-3 text-xs text-dark-400 flex items-center gap-2">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            {t('common.loading')}
+          </div>
+        ) : hasEmergencyCard && emergencyCard ? (
+          <div className="glass-card-premium p-5">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-base font-bold text-dark-50 break-words">
+                    {emergencyCard.full_name || t('consultation.emergencyCard.unnamed')}
+                  </p>
+                  {emergencyCard.blood_group && (
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-500/10 text-red-300 border border-red-500/25 flex items-center gap-1">
+                      <Droplet className="w-3 h-3" />
+                      {emergencyCard.blood_group}
+                    </span>
+                  )}
+                  {emergencyCard.date_of_birth && (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/[0.03] text-dark-300 border border-white/[0.06] flex items-center gap-1">
+                      <CalendarDays className="w-3 h-3" />
+                      {emergencyCard.date_of_birth}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {[
+                    {
+                      icon: AlertTriangle,
+                      label: t('consultation.emergencyCard.allergies'),
+                      value: emergencyCard.allergies,
+                      color: 'text-amber-300',
+                    },
+                    {
+                      icon: Activity,
+                      label: t('consultation.emergencyCard.conditions'),
+                      value: emergencyCard.medical_conditions,
+                      color: 'text-rose-300',
+                    },
+                    {
+                      icon: Pill,
+                      label: t('consultation.emergencyCard.medications'),
+                      value: emergencyCard.medications,
+                      color: 'text-primary-300',
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-xl bg-white/[0.02] border border-white/[0.05] p-3"
+                    >
+                      <p className="text-[10px] uppercase tracking-wider text-dark-400 font-semibold flex items-center gap-1.5 mb-1">
+                        <item.icon className={`w-3 h-3 ${item.color}`} />
+                        {item.label}
+                      </p>
+                      <p className="text-[11px] text-dark-100 whitespace-pre-line break-words">
+                        {item.value || emergencyNone}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-dark-400 font-semibold mb-1.5">
+                    {t('consultation.emergencyCard.contacts')}
+                  </p>
+                  {emergencyContacts.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {emergencyContacts.map((contact, index) => (
+                        <a
+                          key={`${contact.name}-${index}`}
+                          href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-500/[0.08] border border-emerald-500/20 text-[11px] text-dark-100 hover:bg-emerald-500/[0.14] transition-colors flex items-center gap-2"
+                        >
+                          <Phone className="w-3 h-3 text-emerald-300" />
+                          <span className="font-semibold">{contact.name}</span>
+                          {contact.relationship && (
+                            <span className="text-dark-400">· {contact.relationship}</span>
+                          )}
+                          <span className="text-emerald-300">{contact.phone}</span>
+                        </a>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-dark-400">
+                      {t('consultation.emergencyCard.noContacts')}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="rounded-xl bg-red-500/[0.06] border border-red-500/20 p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-red-300 font-semibold flex items-center gap-1.5 mb-2">
+                    <Siren className="w-3.5 h-3.5" />
+                    {t('consultation.emergencyCard.emergencyNumbers')}
+                  </p>
+                  <div className="flex gap-2">
+                    {[
+                      { number: '112', label: t('consultation.emergencyCard.emergencyNumber') },
+                      { number: '108', label: t('consultation.emergencyCard.ambulance') },
+                    ].map((item) => (
+                      <a
+                        key={item.number}
+                        href={`tel:${item.number}`}
+                        className="flex-1 rounded-lg bg-red-500/10 border border-red-500/25 px-2 py-1.5 text-center hover:bg-red-500/20 transition-colors"
+                      >
+                        <p className="text-[9px] text-dark-400">{item.label}</p>
+                        <p className="text-xs font-bold text-red-300">{item.number}</p>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-white/[0.02] border border-white/[0.05] p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-dark-400 font-semibold mb-2">
+                    {t('consultation.emergencyCard.savedEmergencyProviders')}
+                  </p>
+                  {emergencyProviders.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {emergencyProviders.map((provider) => {
+                        const phoneHref = provider.phone
+                          ? `tel:${provider.phone.replace(/[^+\d]/g, '')}`
+                          : null;
+                        return (
+                          <div
+                            key={provider.saved_id}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] border border-white/[0.05] px-2.5 py-1.5"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold text-dark-50 truncate">
+                                {provider.name}
+                              </p>
+                              {provider.phone && (
+                                <p className="text-[10px] text-dark-400 truncate">{provider.phone}</p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              {phoneHref && (
+                                <a
+                                  href={phoneHref}
+                                  aria-label={t('consultation.callPlace', { name: provider.name })}
+                                  title={t('consultation.call')}
+                                  className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors"
+                                >
+                                  <Phone className="w-3 h-3" />
+                                </a>
+                              )}
+                              <a
+                                href={provider.directions_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={t('consultation.directions')}
+                                title={t('consultation.directions')}
+                                className="p-1.5 rounded-lg bg-primary-500/10 text-primary-300 border border-primary-500/20 hover:bg-primary-500/20 transition-colors"
+                              >
+                                <Navigation className="w-3 h-3" />
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-dark-400 leading-relaxed">
+                      {t('consultation.emergencyCard.noEmergencyProviders')}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="glass-card-premium p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-lg shadow-red-500/25 flex-shrink-0">
+              <HeartPulse className="w-5 h-5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-dark-50">
+                {t('consultation.emergencyCard.empty')}
+              </p>
+              <p className="text-xs text-dark-400 mt-0.5">
+                {t('consultation.emergencyCard.setupHint')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/settings#emergency')}
+              className="btn-primary px-4 py-2.5 text-xs whitespace-nowrap"
+            >
+              {t('consultation.emergencyCard.setup')}
+            </button>
+          </div>
+        )}
+      </motion.div>
+
+      {/* Saved Providers */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.11 }}
+        className="mb-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="text-sm font-semibold text-dark-50 flex items-center gap-2">
+            <Bookmark className="w-4 h-4 text-primary-400" />
+            {t('consultation.savedProviders')}
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-500/10 text-primary-300 border border-primary-500/20">
+              {savedProviders.length}
+            </span>
+          </h2>
+        </div>
+        {savedLoading ? (
+          <div className="glass rounded-xl px-4 py-3 text-xs text-dark-400 flex items-center gap-2">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            {t('common.loading')}
+          </div>
+        ) : savedProviders.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {savedProviders.map((provider, index) => (
+              <CareCard
+                key={provider.saved_id}
+                place={provider}
+                index={index}
+                isSaved
+                saving={savingProviderId === provider.id}
+                onBook={setBookingPlace}
+                onToggleSave={handleToggleSave}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="glass rounded-xl px-4 py-3 text-xs text-dark-400">
+            {t('consultation.noSavedProviders')}
+          </div>
+        )}
       </motion.div>
 
       {/* My Appointments */}
@@ -957,7 +1348,10 @@ export default function Consultation() {
               key={place.id}
               place={place}
               index={index}
+              isSaved={savedByPlaceId.has(place.id)}
+              saving={savingProviderId === place.id}
               onBook={setBookingPlace}
+              onToggleSave={handleToggleSave}
             />
           ))}
         </div>
@@ -978,6 +1372,16 @@ export default function Consultation() {
           </p>
         </div>
       </div>
+
+      <AnimatePresence>
+        {showEmergencyCard && emergencyCard && (
+          <EmergencyCardModal
+            card={emergencyCard}
+            emergencyProviders={emergencyProviders}
+            onClose={() => setShowEmergencyCard(false)}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {bookingPlace && (

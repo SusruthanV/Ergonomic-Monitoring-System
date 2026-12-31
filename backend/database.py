@@ -2,7 +2,7 @@ import json
 from datetime import datetime
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import ForeignKey, Integer, Float, String, Boolean, DateTime, Text, JSON, Enum as SAEnum
+from sqlalchemy import ForeignKey, Integer, Float, String, Boolean, DateTime, Text, JSON, Enum as SAEnum, UniqueConstraint
 import enum
 
 from config import settings
@@ -150,6 +150,45 @@ class Appointment(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class SavedCareProvider(Base):
+    __tablename__ = "saved_care_providers"
+    __table_args__ = (
+        UniqueConstraint("user_id", "place_id", name="uq_saved_care_providers_user_place"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), index=True)
+    place_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), default="clinic", nullable=False)
+    specialty: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    address: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    opening_hours: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    emergency: Mapped[bool] = mapped_column(Boolean, default=False)
+    operator: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    lat: Mapped[float] = mapped_column(Float, nullable=False)
+    lon: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class EmergencyCard(Base):
+    __tablename__ = "emergency_cards"
+
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), primary_key=True)
+    full_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    blood_group: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    date_of_birth: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    allergies: Mapped[str | None] = mapped_column(Text, nullable=True)
+    medical_conditions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    medications: Mapped[str | None] = mapped_column(Text, nullable=True)
+    emergency_contacts: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
 
 async def init_db():

@@ -7,6 +7,8 @@ from .reports import router as reports_router
 from .exercises import router as exercises_router
 from .consultation import router as consultation_router
 from .appointments import router as appointments_router
+from .saved_providers import router as saved_providers_router
+from .emergency_card import router as emergency_card_router
 from .assistant import router as assistant_router
 from .privacy import router as privacy_router
 
@@ -20,6 +22,8 @@ __all__ = [
     "exercises_router",
     "consultation_router",
     "appointments_router",
+    "saved_providers_router",
+    "emergency_card_router",
     "assistant_router",
     "privacy_router",
 ]

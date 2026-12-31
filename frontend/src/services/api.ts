@@ -290,6 +290,67 @@ export const api = {
     return handleResponse(res);
   },
 
+  async fetchSavedProviders(): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/consultation/saved-providers`, {
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async saveCareProvider(payload: {
+    place_id: string;
+    name: string;
+    kind: string;
+    specialty: string | null;
+    address: string | null;
+    phone: string | null;
+    website: string | null;
+    opening_hours: string | null;
+    emergency: boolean;
+    operator: string | null;
+    lat: number;
+    lon: number;
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/consultation/saved-providers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res);
+  },
+
+  async removeSavedProvider(id: number): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/consultation/saved-providers/${id}`, {
+      method: 'DELETE',
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async fetchEmergencyCard(): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/emergency-card`, {
+      headers: { ...authHeaders() },
+    });
+    return handleResponse(res);
+  },
+
+  async updateEmergencyCard(payload: {
+    full_name: string | null;
+    blood_group: string | null;
+    date_of_birth: string | null;
+    allergies: string | null;
+    medical_conditions: string | null;
+    medications: string | null;
+    emergency_contacts: { name: string; relationship: string | null; phone: string }[];
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE}/api/emergency-card`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res);
+  },
+
   async fetchPrivacySettings(): Promise<any> {
     const res = await fetch(`${API_BASE}/api/privacy/settings`, {
       headers: { ...authHeaders() },
